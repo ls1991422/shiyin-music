@@ -370,7 +370,7 @@ class _GridItem extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: active ? colorScheme.primary : colorScheme.onSurfaceVariant,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                fontSize: 10.5,
+                fontSize: 11,
                 height: 1.2,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -905,7 +905,7 @@ class _CarGridActionItem extends StatelessWidget {
                         ? colorScheme.primary
                         : colorScheme.onSurfaceVariant,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 9,
+                    fontSize: 11,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),

@@ -69,9 +69,9 @@ void main() {
 
       // minExtent = topPadding(0) + pinnedTopOffset(4) + tabBarHeight(36) + bottomPadding(6) = 46.0
       expect(delegate.minExtent, 46.0);
-      // maxExtent = topPadding(0) + topMargin(8) + searchBarHeight(36) + spacing(8) + tabBarHeight(36) + bottomPadding(6) = 94.0
-      expect(delegate.maxExtent, 94.0);
-      expect(delegate.maxExtent - delegate.minExtent, 48.0);
+      // maxExtent = topPadding(0) + topMargin(8) + searchBarHeight(44) + spacing(8) + tabBarHeight(36) + bottomPadding(6) = 94.0
+      expect(delegate.maxExtent, 102.0);
+      expect(delegate.maxExtent - delegate.minExtent, 56.0);
     });
 
     test('computes minExtent and maxExtent with custom topPadding and heights', () {
