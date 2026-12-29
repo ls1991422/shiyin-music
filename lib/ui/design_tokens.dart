@@ -27,6 +27,14 @@ abstract final class AppSpacing {
   static const double xl = 24;
 }
 
+/// HIG 无障碍下限（iOS）：控件默认 44pt、最小 28pt；文字最小 11pt。
+/// 新控件命中区/字号不要低于这里的值（桌面形态可放宽到 28/10）。
+abstract final class AppAccessibility {
+  static const double minTouchTarget = 44;
+  static const double absoluteMinTouchTarget = 28;
+  static const double minFontSize = 11;
+}
+
 abstract final class AppShadow {
   /// 常规卡片阴影。
   static const List<BoxShadow> card = [

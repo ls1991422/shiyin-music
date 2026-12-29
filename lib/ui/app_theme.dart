@@ -69,7 +69,7 @@ class AppTheme {
     final desktop = isDesktopFormFactor;
     final scheme = ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness)
         .copyWith(
-          primary: isDark ? _lighten(seedColor, 0.18) : seedColor,
+          primary: isDark ? _lighten(seedColor, 0.18) : _accessibleOnLight(seedColor),
           secondary: musicRed,
           tertiary: const Color(0xFF24C768),
           surface: isDark ? const Color(0xFF0B0C10) : Colors.white,
@@ -85,7 +85,9 @@ class AppTheme {
           onSurface: isDark ? Colors.white : const Color(0xFF080B12),
           onSurfaceVariant: isDark
               ? const Color(0xFFB0B8C6)
-              : const Color(0xFF6F7785),
+              // 浅色次要文字：旧 #6F7785 在白底 4.51:1、浅灰容器底仅
+              // 4.20:1（<4.5）；#5B6472 为 5.98:1 / 5.56:1（HIG 无障碍对比度）。
+              : const Color(0xFF5B6472),
           outline: isDark ? const Color(0xFF4D5668) : const Color(0xFFD2DAE7),
           outlineVariant: isDark
               ? const Color(0xFF303747)
@@ -102,7 +104,8 @@ class AppTheme {
           ? Colors.transparent
           : (isDark ? const Color(0xFF06070A) : Colors.white),
       textTheme: const TextTheme(
-        labelSmall: TextStyle(fontSize: 10, height: 1.2),
+        // iOS 最小字号 11pt（HIG typography/accessibility），labelSmall 不再用 10。
+        labelSmall: TextStyle(fontSize: 11, height: 1.25),
         bodySmall: TextStyle(fontSize: 12, height: 1.3),
         labelMedium: TextStyle(fontSize: 12, height: 1.3),
         bodyMedium: TextStyle(fontSize: 14, height: 1.4),
@@ -142,6 +145,10 @@ class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           highlightColor: scheme.primary.withValues(alpha: .08),
+          // HIG：iOS 控件默认 44×44pt（桌面 28 起，这里给 36 保密度）。
+          // 个别紧凑按钮显式传 visualDensity/constraints 时以其为准。
+          minimumSize: Size.square(desktop ? 36 : 44),
+          tapTargetSize: MaterialTapTargetSize.padded,
         ).copyWith(
           mouseCursor: desktop
               ? WidgetStateProperty.resolveWith<MouseCursor>(
@@ -172,7 +179,10 @@ class AppTheme {
         dragHandleColor: isDark
             ? Colors.white.withValues(alpha: .28)
             : Colors.black.withValues(alpha: .20),
-        dragHandleSize: const Size(36, 4),
+        // 全局默认显示抓手（HIG sheets：可拖拽 sheet 应有 grabber），
+        // 个别调用点传 showDragHandle:false 仍可关。
+        showDragHandle: true,
+        dragHandleSize: const Size(36, 5),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -208,6 +218,24 @@ class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: scheme.primary, width: 1.3),
         ),
+      ),
+      // 移动端滑杆：iOS thumb 约 28pt 直径、轨道细（HIG sliders）；
+      // Material 默认 thumb 偏小，拖 EQ/进度时难抓。桌面保持默认密度。
+      sliderTheme: desktop
+          ? null
+          : SliderThemeData(
+              trackHeight: 4,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
+              activeTrackColor: scheme.primary,
+              inactiveTrackColor: scheme.outlineVariant,
+              thumbColor: Colors.white,
+              overlayColor: scheme.primary.withValues(alpha: .12),
+            ),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant,
+        thickness: 0.5,
+        space: 0.5,
       ),
       // —— 桌面形态专属主题层 ——
       // 移动端/车机对应项为 null（= Flutter 默认），主题逐项不变。
@@ -304,6 +332,21 @@ class AppTheme {
       mainAxisMargin: AppDesktopTheme.scrollbarMainAxisMargin,
       minThumbLength: AppDesktopTheme.scrollbarMinThumbLength,
     );
+  }
+
+  /// 浅色底上的主色可读性修正：种子色（如品牌金 #F6A200）在白底仅
+  /// 2.08:1，作选中态文字/图标/按钮底都远低于 HIG 4.5:1。逐级向黑
+  /// 压暗到与白对比 ≥4.5:1 为止；深色模式走提亮分支不受影响，
+  /// 品牌金在深底/大面积填充时仍是原色相。
+  static Color _accessibleOnLight(Color color) {
+    var result = color;
+    for (var i = 0; i < 24; i++) {
+      final luminance = result.computeLuminance();
+      final contrast = 1.05 / (luminance + 0.05);
+      if (contrast >= 4.5) break;
+      result = Color.lerp(result, Colors.black, 0.08) ?? result;
+    }
+    return result;
   }
 
   /// 将颜色向白色方向提亮。

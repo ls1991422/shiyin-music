@@ -737,8 +737,15 @@ class _BottomNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // HIG tab-bars/accessibility：自绘 tab 必须向 VoiceOver 暴露
+    // 按钮角色、标签与选中态，不能只靠颜色/字重区分。
     return Expanded(
-      child: InkWell(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: ExcludeSemantics(
+          child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(24),
         splashColor: colorScheme.primary.withValues(alpha: .10),
@@ -755,12 +762,14 @@ class _BottomNavItem extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
               ),
             ),
-          ],
+            ],
+          ),
+          ),
         ),
       ),
     );
@@ -788,7 +797,14 @@ class CenterDisc extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     // 旋转唱片/环形进度/播放暂停叠加统一收敛在 NowPlayingDisc：
     // 与详情页悬浮唱片同一套实现，避免两处各写一份动画逻辑。
-    return GestureDetector(
+    final song = player.currentSong;
+    // 纯图形唱片入口：给 VoiceOver 明确标签与动作（点按进播放页、
+    // 长按播放/暂停），否则读屏用户无法操作（HIG accessibility）。
+    return Semantics(
+      button: true,
+      label: song == null
+          ? '播放器，暂无歌曲'
+          : '正在播放：${song.title}，${song.artist}。点按打开播放页，长按${player.isPlaying ? '暂停' : '播放'}',
       onTap: () => _openPlayer(context),
       onLongPress: () {
         if (player.currentSong != null) {
@@ -796,7 +812,16 @@ class CenterDisc extends StatelessWidget {
           player.togglePlay();
         }
       },
-      child: NowPlayingDisc(
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          onTap: () => _openPlayer(context),
+          onLongPress: () {
+            if (player.currentSong != null) {
+              HapticFeedback.lightImpact();
+              player.togglePlay();
+            }
+          },
+          child: NowPlayingDisc(
         player: player,
         ringSize: 52,
         coverSize: 42,
@@ -804,9 +829,11 @@ class CenterDisc extends StatelessWidget {
         ringBackgroundColor: colorScheme.outlineVariant.withValues(alpha: .35),
         showTransportIcon: true,
         showVinylDetail: false,
-        coverBorder: BorderSide(
-          color: Colors.white.withValues(alpha: .9),
-          width: 1.5,
+            coverBorder: BorderSide(
+              color: Colors.white.withValues(alpha: .9),
+              width: 1.5,
+            ),
+          ),
         ),
       ),
     );
