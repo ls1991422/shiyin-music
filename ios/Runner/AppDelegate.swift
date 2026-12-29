@@ -17,6 +17,9 @@ import UIKit
     // 内部注册插件走的是同一套机制。
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LoudnessChannel") {
       LoudnessChannel.register(with: registrar.messenger())
+      // 音效引擎与响度共用同一通道名，必须后注册：其 handler 处理
+      // configureIOSEffects 并转发响度方法（见 AudioEffectsEngine）。
+      AudioEffectsEngine.register(with: registrar.messenger())
     }
   }
 }

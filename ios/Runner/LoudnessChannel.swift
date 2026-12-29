@@ -31,6 +31,19 @@ enum LoudnessChannel {
             binaryMessenger: messenger
         )
         channel.setMethodCallHandler { call, result in
+            handle(call, result: result, channel: channel)
+        }
+    }
+
+    /// 响度方法处理入口。音效引擎（AudioEffectsEngine）与本通道同名，
+    /// 其 handler 会把 analyzeLoudness/cancelLoudnessAnalysis 转发到
+    /// 这里——同名 MethodChannel 以最后注册的 handler 为准，不转发
+    /// 响度分析会被音效 handler 冲掉。
+    static func handle(
+        _ call: FlutterMethodCall,
+        result: @escaping FlutterResult,
+        channel: FlutterMethodChannel
+    ) {
             switch call.method {
             case "analyzeLoudness":
                 guard let args = call.arguments as? [String: Any],
@@ -100,6 +113,5 @@ enum LoudnessChannel {
             default:
                 result(FlutterMethodNotImplemented)
             }
-        }
     }
 }
