@@ -1017,7 +1017,7 @@ class _SearchPageState extends State<SearchPage> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        // 搜索胶囊统一样式唯一来源：见 AppSearchField（与首页同高 36、
+        // 搜索胶囊统一样式唯一来源：见 AppSearchField（与首页同高 44、
         // 同圆角、同底色、同搜索图标与同提示样式，聚焦主色细边框由组件
         // 内部自管，页内不再重复写 Container + TextField）。
         // 胶囊左侧是识曲入口（isSupported 闸门：不支持平台不渲染，
@@ -1026,10 +1026,8 @@ class _SearchPageState extends State<SearchPage> {
           children: [
             if (IdentifyService.isSupported) ...[
               IconButton(
-                // 高度对齐 36 胶囊行：收紧约束与内边距，按钮不撑高标题行。
-                visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(width: 34, height: 36),
+                constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                 iconSize: 20,
                 tooltip: '听歌识曲',
                 icon: const Icon(Icons.graphic_eq_rounded),
