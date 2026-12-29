@@ -197,7 +197,7 @@ enum AudioEffectsEngine {
         input = AVMutableAudioMixInputParameters(track: track)
       }
       if let tap = makeTap() {
-        input.setAudioTapProcessor(tap)
+        input.audioTapProcessor = tap
       }
       parameters.append(input)
     }
