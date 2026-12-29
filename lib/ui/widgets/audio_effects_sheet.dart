@@ -215,6 +215,15 @@ class _EffectsCardPanel extends StatelessWidget {
                     player.equalizerPresetName == preset.name,
                 onTap: () => player.applyEqualizerPreset(preset),
               ),
+            // 用户保存的自定义预设：点选应用、长按删除（确认弹窗）。
+            for (final preset in player.customEqualizerPresets)
+              _PresetCard(
+                preset: preset,
+                selected: player.equalizerEnabled &&
+                    player.equalizerPresetName == preset.name,
+                onTap: () => player.applyEqualizerPreset(preset),
+                onLongPress: () => _confirmDeletePreset(context, preset),
+              ),
             _CustomEqCard(
               selected: player.equalizerEnabled &&
                   player.equalizerPresetName == '自定义',
@@ -232,9 +241,31 @@ class _EffectsCardPanel extends StatelessWidget {
   bool _isAllEffectsOff(PlayerController player) {
     final surroundOff =
         !(player.surroundEnabled && player.isSurroundSupported);
+    // iOS 专属增强项非零即生效，任一开着「关闭」卡都不算选中。
+    final iosExtrasOff =
+        !player.isIOSEffectsSupported ||
+        (player.vocalStrength.abs() < 0.01 &&
+            player.trebleStrength.abs() < 0.01 &&
+            player.reverbStrength < 0.01);
     return !player.equalizerEnabled &&
         !player.bassBoostEnabled &&
-        surroundOff;
+        surroundOff &&
+        iosExtrasOff;
+  }
+
+  Future<void> _confirmDeletePreset(
+    BuildContext context,
+    AudioEffectPreset preset,
+  ) async {
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: '删除预设',
+      message: '删除自定义预设「${preset.name}」？',
+      confirmText: '删除',
+    );
+    if (confirmed) {
+      await player.deleteCustomEqualizerPreset(preset.name);
+    }
   }
 
   /// 推入最近 Navigator：与音效页自身同语义（车机上编辑页仍只占内容
@@ -297,10 +328,12 @@ class _SelectableCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.child,
+    this.onLongPress,
   });
 
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final Widget child;
 
   @override
@@ -324,6 +357,7 @@ class _SelectableCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Stack(
             children: [
               Padding(
@@ -519,11 +553,13 @@ class _PresetCard extends StatelessWidget {
     required this.preset,
     required this.selected,
     required this.onTap,
+    this.onLongPress,
   });
 
   final AudioEffectPreset preset;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -531,6 +567,7 @@ class _PresetCard extends StatelessWidget {
     return _SelectableCard(
       selected: selected,
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -666,20 +703,74 @@ class _EqualizerPanel extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          // 与确认弹窗同语言的浅底药丸（46 高整圆角）：重置=回到平直。
-          child: AppPillButton(
-            label: '重置',
-            foreground: isDark
-                ? colorScheme.onSurface
-                : const Color(0xFF1A1D24),
-            background: isDark
-                ? colorScheme.surfaceContainerHighest
-                : const Color(0xFFF4F5F7),
-            onTap: player.resetEqualizer,
+          child: Row(
+            children: [
+              Expanded(
+                // 与确认弹窗同语言的浅底药丸（46 高整圆角）：重置=回到平直。
+                child: AppPillButton(
+                  label: '重置',
+                  foreground: isDark
+                      ? colorScheme.onSurface
+                      : const Color(0xFF1A1D24),
+                  background: isDark
+                      ? colorScheme.surfaceContainerHighest
+                      : const Color(0xFFF4F5F7),
+                  onTap: player.resetEqualizer,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AppPillButton(
+                  label: '保存为预设',
+                  foreground: colorScheme.onPrimary,
+                  background: colorScheme.primary,
+                  onTap: () => _savePresetDialogFor(context, player),
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
+  }
+}
+
+/// 保存当前曲线为命名预设的输入对话框（最小实现：名字必填、同名覆盖，
+/// 覆盖语义在控制器 saveCustomEqualizerPreset）。
+Future<void> _savePresetDialogFor(
+  BuildContext context,
+  PlayerController player,
+) async {
+  final controller = TextEditingController();
+  final name = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('保存为预设'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        maxLength: 12,
+        decoration: const InputDecoration(
+          hintText: '预设名称',
+          counterText: '',
+        ),
+        onSubmitted: (value) => Navigator.of(ctx).pop(value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('取消'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(controller.text),
+          child: const Text('保存'),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (name != null && name.trim().isNotEmpty) {
+    await player.saveCustomEqualizerPreset(name);
   }
 }
 
@@ -865,6 +956,121 @@ class _EnhancePanel extends StatelessWidget {
             ],
           ),
         ],
+        // iOS 专属增强项（人声/高音/混响）：无独立开关，滑杆回零即关。
+        // 其它平台整块隐藏不留死控件（仿环绕的隐藏范式）。
+        if (player.isIOSEffectsSupported) ...[
+          const SizedBox(height: 26),
+          _EnhanceSlider(
+            icon: Icons.record_voice_over_rounded,
+            title: '人声强度',
+            label: '人声',
+            value: player.vocalStrength,
+            min: -1,
+            max: 1,
+            onChanged: (value) =>
+                player.setVocalStrength(value, persist: false),
+            onChangeEnd: player.setVocalStrength,
+          ),
+          const SizedBox(height: 18),
+          _EnhanceSlider(
+            icon: Icons.auto_awesome_rounded,
+            title: '高音 / 清晰度',
+            label: '高音',
+            value: player.trebleStrength,
+            min: -1,
+            max: 1,
+            onChanged: (value) =>
+                player.setTrebleStrength(value, persist: false),
+            onChangeEnd: player.setTrebleStrength,
+          ),
+          const SizedBox(height: 18),
+          _EnhanceSlider(
+            icon: Icons.waves_rounded,
+            title: '混响',
+            label: '混响',
+            value: player.reverbStrength,
+            min: 0,
+            max: 1,
+            onChanged: (value) =>
+                player.setReverbStrength(value, persist: false),
+            onChangeEnd: player.setReverbStrength,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// iOS 增强项滑杆行：标题行（图标+名+当前百分比）+ 滑杆行，与低音/
+/// 环绕的 SwitchListTile+滑杆同排版语言，只是没有开关（回零即关）。
+class _EnhanceSlider extends StatelessWidget {
+  const _EnhanceSlider({
+    required this.icon,
+    required this.title,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    required this.onChangeEnd,
+  });
+
+  final IconData icon;
+  final String title;
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double> onChangeEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final percent = (value * 100).round();
+    final percentText = percent > 0 && min < 0 ? '+$percent%' : '$percent%';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, color: colorScheme.primary),
+            const SizedBox(width: 16),
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const Spacer(),
+            Text(
+              value.abs() < 0.01 ? '关闭' : percentText,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(label),
+            Expanded(
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                onChanged: onChanged,
+                onChangeEnd: onChangeEnd,
+              ),
+            ),
+            SizedBox(
+              width: 52,
+              child: Text(
+                percentText,
+                textAlign: TextAlign.end,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -1021,7 +1227,7 @@ class _UnsupportedView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Android 与 Linux（系统 libmpv）播放时可使用均衡器、音效与'
+              'Android、iOS 与 Linux（系统 libmpv）播放时可使用均衡器、音效与'
               '低音增强。Windows 将随后续播放内核升级开放。',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(

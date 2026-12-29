@@ -36,11 +36,23 @@ void main() {
     }
   });
 
-  test('isAudioEffectsSupported 为两门之或，低音跟随聚合门，环绕缺 Windows', () {
+  test('isIOSEffectsChannel 仅 iOS 为真', () {
+    for (final platform in TargetPlatform.values) {
+      debugDefaultTargetPlatformOverride = platform;
+      expect(
+        AudioEffectsService().isIOSEffectsChannel,
+        platform == TargetPlatform.iOS,
+        reason: '$platform 应只在 iOS 为真',
+      );
+    }
+  });
+
+  test('isAudioEffectsSupported 为三门之或，低音跟随聚合门，环绕缺 Windows', () {
     for (final platform in TargetPlatform.values) {
       debugDefaultTargetPlatformOverride = platform;
       final expected = platform == TargetPlatform.android ||
-          platform == TargetPlatform.linux;
+          platform == TargetPlatform.linux ||
+          platform == TargetPlatform.iOS;
       final service = AudioEffectsService();
       expect(service.isAudioEffectsSupported, expected, reason: '$platform');
       expect(service.isBassBoostSupported, expected, reason: '$platform');

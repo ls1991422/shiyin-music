@@ -59,6 +59,52 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
   @override
   bool isSurroundSupported = true;
 
+  /// iOS 专属增强项默认关闭，维持既有断言（不渲染三滑杆）。
+  @override
+  bool isIOSEffectsSupported = false;
+
+  @override
+  double vocalStrength = 0;
+
+  @override
+  double trebleStrength = 0;
+
+  @override
+  double reverbStrength = 0;
+
+  @override
+  double widthStrength = 0;
+
+  @override
+  List<AudioEffectPreset> customEqualizerPresets = const [];
+
+  @override
+  Future<void> setVocalStrength(double strength, {bool persist = true}) async {
+    vocalStrength = strength;
+  }
+
+  @override
+  Future<void> setTrebleStrength(
+    double strength, {
+    bool persist = true,
+  }) async {
+    trebleStrength = strength;
+  }
+
+  @override
+  Future<void> setReverbStrength(
+    double strength, {
+    bool persist = true,
+  }) async {
+    reverbStrength = strength;
+  }
+
+  @override
+  Future<void> saveCustomEqualizerPreset(String name) async {}
+
+  @override
+  Future<void> deleteCustomEqualizerPreset(String name) async {}
+
   int setEqualizerEnabledCalls = 0;
   final List<AudioEffectPreset> appliedPresets = [];
   final List<AudioEffectProfile> appliedProfiles = [];

@@ -77,21 +77,37 @@ class AudioEffectsService {
     return !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
   }
 
+  /// iOS 原生通道（AVPlayerItem audioMix + MTAudioProcessingTap 全套
+  /// DSP，见 ios/Runner/AudioEffectsEngine.swift）可用性。
+  bool get isIOSEffectsChannel {
+    return !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  }
+
   bool get isAudioEffectsSupported =>
-      isAndroidEffectsChannel || isDesktopEffectsPlatform;
+      isAndroidEffectsChannel ||
+      isDesktopEffectsPlatform ||
+      isIOSEffectsChannel;
 
   bool get isBassBoostSupported => isAudioEffectsSupported;
 
-  /// 环绕：Android 走原生 Virtualizer，Linux 走 mpv stereotools。Windows
-  /// 桌面音效整体未开放（见 [isDesktopEffectsPlatform]），自然不含环绕。
+  /// 环绕：Android 走原生 Virtualizer，Linux 走 mpv stereotools，iOS 走
+  /// tap 链 mid-side 展宽。Windows 桌面音效整体未开放（见
+  /// [isDesktopEffectsPlatform]），自然不含环绕。
   bool get isSurroundSupported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.linux);
+          defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   Future<EqualizerConfig?> equalizerConfig({
     required int? audioSessionId,
   }) async {
+    // iOS tap 链按标准倍频程 10 段生效，返回 fallback 配置而非 null，
+    // 免得调用方把段数清掉（控制器侧 _refreshEqualizerConfig 非
+    // Android 直接 return、字段保持 fallback，这里是第二道保险）。
+    if (isIOSEffectsChannel) {
+      return EqualizerConfig.fallback(const []);
+    }
     // 桌面走 mpv 滤镜链（fallback 10 段配置），不打 Android 通道。
     if (!isAndroidEffectsChannel) {
       return null;
@@ -191,4 +207,50 @@ class AudioEffectsService {
     }
   }
 
+  /// iOS 全套音效一次性下发：tap 链参数是一个整体快照，任一子项变化
+  /// 都整包重发（原生侧双缓冲交换，渲染线程无锁读取）。[enabled] 为
+  /// 总开关，false 或全平直时原生直通。强度语义：bass/surround/width/
+  /// reverb 为 0..1，vocal/treble 为 -1..1，eqLevels 为毫贝尔。
+  Future<bool> configureIOSEffects({
+    required bool enabled,
+    required bool eqEnabled,
+    required List<int> eqLevels,
+    required bool bassEnabled,
+    required double bassStrength,
+    required bool surroundEnabled,
+    required double surroundStrength,
+    required double vocalStrength,
+    required double trebleStrength,
+    required double reverbStrength,
+    required double widthStrength,
+  }) async {
+    if (!isIOSEffectsChannel) {
+      return false;
+    }
+
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'configureIOSEffects',
+        {
+          'enabled': enabled,
+          'eqEnabled': eqEnabled,
+          'eqLevels': eqLevels,
+          'bassEnabled': bassEnabled,
+          'bassStrength': bassStrength.clamp(0.0, 1.0),
+          'surroundEnabled': surroundEnabled,
+          'surroundStrength': surroundStrength.clamp(0.0, 1.0),
+          'vocalStrength': vocalStrength.clamp(-1.0, 1.0),
+          'trebleStrength': trebleStrength.clamp(-1.0, 1.0),
+          'reverbStrength': reverbStrength.clamp(0.0, 1.0),
+          'widthStrength': widthStrength.clamp(0.0, 1.0),
+        },
+      );
+      return result ?? false;
+    } on PlatformException catch (error) {
+      debugPrint('[时音][audio-effects] iOS effects failed: $error');
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
 }
