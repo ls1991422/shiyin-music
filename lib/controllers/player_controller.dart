@@ -168,6 +168,14 @@ const _bassBoostStrengthSettingKey = 'settings.bass_boost_strength';
 // 环绕开关/强度与低音增强同范式落盘（见 _applySurround 与 _restoreSettings）。
 const _surroundEnabledSettingKey = 'settings.surround_enabled';
 const _surroundStrengthSettingKey = 'settings.surround_strength';
+// iOS tap 链专属增强项（人声/高音/混响/宽度）与自定义 EQ 预设落盘键，
+// 与低音/环绕同范式（见 _PlayerEffects 与 _restoreSettings）。
+const _vocalStrengthSettingKey = 'settings.vocal_strength';
+const _trebleStrengthSettingKey = 'settings.treble_strength';
+const _reverbStrengthSettingKey = 'settings.reverb_strength';
+const _widthStrengthSettingKey = 'settings.width_strength';
+const _customEqualizerPresetsSettingKey =
+    'settings.custom_equalizer_presets';
 const _audioInterruptionEnabledSettingKey =
     'settings.audio_interruption_enabled';
 const _autoResumeAfterInterruptionSettingKey =
@@ -1363,6 +1371,22 @@ abstract class _PlayerControllerBase extends ChangeNotifier {
   double bassBoostStrength = 0.45;
   bool surroundEnabled = false;
   double surroundStrength = 0.6;
+
+  /// 人声强度 -1..1（仅 iOS tap 链生效，0 为关）。
+  double vocalStrength = 0;
+
+  /// 高音/清晰度 -1..1（仅 iOS tap 链生效，0 为关）。
+  double trebleStrength = 0;
+
+  /// 混响量 0..1（仅 iOS tap 链生效，0 为关）。
+  double reverbStrength = 0;
+
+  /// 立体声宽度 0..1（仅 iOS；与环绕强度取较大者，档案可拉满）。
+  double widthStrength = 0;
+
+  /// 用户保存的自定义均衡器预设（名字 + 10 段曲线，持久化见
+  /// _PlayerEffects.saveCustomEqualizerPreset）。
+  List<AudioEffectPreset> customEqualizerPresets = const [];
   bool audioInterruptionEnabled = true;
   bool autoResumeAfterInterruption = false;
   bool autoPlayOnDeviceConnected = false;
@@ -2443,6 +2467,10 @@ abstract class _PlayerControllerBase extends ChangeNotifier {
   Future<void> _applyBassBoost();
 
   Future<void> _applySurround();
+
+  /// 解码持久化的自定义 EQ 预设 JSON（effects 分片实现，settings
+  /// 恢复时调用；坏数据返回空表不抛）。
+  List<AudioEffectPreset> _decodeCustomEqualizerPresets(String? raw);
 
   Future<void> _analyzeAndApplyLoudness({
     required Song song,
