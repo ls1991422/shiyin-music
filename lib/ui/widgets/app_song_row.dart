@@ -96,7 +96,8 @@ class _AppSongRowState extends State<AppSongRow> {
                 song.hash.isNotEmpty &&
                 player.currentSong?.hash == song.hash;
             final activeColor = colorScheme.primary;
-            final mutedColor = colorScheme.onSurface.withValues(alpha: .45);
+            // 不可用行文字仍须可读：用语义次要色，不再 45% 透明（对比度不足）。
+            final mutedColor = colorScheme.onSurfaceVariant;
             final bgColor = widget.highlighted
                 ? activeColor.withValues(alpha: .10)
                 : active
@@ -215,9 +216,9 @@ class _AppSongRowState extends State<AppSongRow> {
                                   .bodySmall
                                   ?.copyWith(
                                     color: unavailable
-                                        ? mutedColor.withValues(alpha: .8)
+                                        ? mutedColor
                                         : active
-                                            ? activeColor.withValues(alpha: .72)
+                                            ? activeColor
                                             : colorScheme.onSurfaceVariant,
                                   ),
                             ),
@@ -263,7 +264,7 @@ class _UnavailableBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: .8),
+          color: colorScheme.onSurfaceVariant,
           height: 1.1,
         ),
       ),
@@ -302,8 +303,9 @@ class _DownloadedBadge extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
               onTap: () => Toast.info('已下载，播放时将优先使用本地文件'),
+              // 命中区 28×28（HIG 最小控件），图标仍 12 不抢封面。
               child: const Padding(
-                padding: EdgeInsets.all(2),
+                padding: EdgeInsets.all(8),
                 child: Icon(
                   Icons.check_rounded,
                   size: 12,
@@ -318,7 +320,7 @@ class _DownloadedBadge extends StatelessWidget {
   }
 }
 
-/// 歌曲行统一更多按钮：竖排 ⋮、19px、55% 次级字色、紧凑密度。
+/// 歌曲行统一更多按钮：竖排 ⋮、20px、次级字色、44pt 命中区（HIG）。
 class AppSongRowMenuButton extends StatelessWidget {
   const AppSongRowMenuButton({super.key, required this.onPressed});
 
@@ -329,9 +331,9 @@ class AppSongRowMenuButton extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return IconButton(
       tooltip: '更多',
-      visualDensity: VisualDensity.compact,
-      iconSize: 19,
-      color: colorScheme.onSurfaceVariant.withValues(alpha: .55),
+      iconSize: 20,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      color: colorScheme.onSurfaceVariant,
       onPressed: onPressed,
       icon: const Icon(Icons.more_vert_rounded),
     );

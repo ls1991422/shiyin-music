@@ -52,7 +52,7 @@ class AudioQualityBadge extends StatelessWidget {
         child: Text(
           quality.badge,
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
             color: color,
             // 压缩行高：10.5px 字号配 1.1 行高，整枚徽标才能压在 18px 内，

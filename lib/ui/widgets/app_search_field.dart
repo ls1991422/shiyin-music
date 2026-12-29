@@ -29,14 +29,14 @@ class AppSearchField extends StatefulWidget {
     this.onSubmitted,
     this.onEditingComplete,
     this.enabled = true,
-    this.height = 36.0,
+    this.height = 44.0,
   }) : onTap = null;
 
   const AppSearchField.tap({
     super.key,
     required this.onTap,
     this.hintText = '搜索歌曲、歌手、专辑',
-    this.height = 36.0,
+    this.height = 44.0,
   })  : controller = null,
         focusNode = null,
         autofocus = false,
@@ -73,7 +73,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
   ///
   /// 输入区右边界 = Stack 右边界 − 本值。覆盖层（提示/跑马灯）必须按同样
   /// 宽度内缩，否则失焦态的跑马灯会把滚动中的文字画到 X 图标上。
-  static const double _suffixSlotWidth = 32;
+  static const double _suffixSlotWidth = 36;
 
   FocusNode? _internalFocusNode;
   bool _focused = false;
@@ -165,10 +165,11 @@ class _AppSearchFieldState extends State<AppSearchField> {
     final bg = isDark
         ? Colors.white.withValues(alpha: 0.07)
         : const Color(0xFFF3F4F6);
+    // 提示/图标不再压到 50-60% 透明：浅底上对比度远低于 4.5:1。
     final iconColor =
-        colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.65 : 0.5);
+        colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.85 : 0.9);
     final hintColor =
-        colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.7 : 0.6);
+        colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.9 : 1.0);
     final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: isDark
               ? colorScheme.onSurface.withValues(alpha: 0.92)
@@ -264,9 +265,10 @@ class _AppSearchFieldState extends State<AppSearchField> {
                     suffixIcon: _hasText
                         ? IconButton(
                             padding: EdgeInsets.zero,
+                            tooltip: '清除',
                             constraints: const BoxConstraints.tightFor(
-                              width: 28,
-                              height: 28,
+                              width: 36,
+                              height: 36,
                             ),
                             icon: Icon(
                               Icons.close_rounded,

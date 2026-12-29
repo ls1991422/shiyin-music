@@ -765,7 +765,7 @@ class _DownloadDirInfoState extends State<DownloadDirInfo> {
                         child: Text(
                           badgeLabel,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: colorScheme.primary,
                           ),
