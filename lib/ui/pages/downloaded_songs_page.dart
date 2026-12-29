@@ -749,7 +749,7 @@ class _DownloadingRow extends StatelessWidget {
             if (entry.progress > 0)
               Text(
                 '${(entry.progress * 100).round()}',
-                style: const TextStyle(fontSize: 9),
+                style: const TextStyle(fontSize: 11),
               ),
           ],
         ),
