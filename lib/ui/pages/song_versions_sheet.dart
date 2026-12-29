@@ -626,7 +626,7 @@ class _VersionTag extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 10.5,
+          fontSize: 11,
           fontWeight: FontWeight.w700,
           height: 1.15,
           color: highlight

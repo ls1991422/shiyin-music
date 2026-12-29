@@ -124,7 +124,7 @@ class PlayerAudioQualityPill extends StatelessWidget {
                           child: Text(
                             'SQ',
                             style: TextStyle(
-                              fontSize: compact ? 8 : 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w900,
                               color: Theme.of(context).colorScheme.primary,
                               height: 1.1,

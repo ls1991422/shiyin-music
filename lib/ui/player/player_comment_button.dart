@@ -170,7 +170,7 @@ class _PlayerCommentButtonState extends State<PlayerCommentButton> {
               child: Text(
                 badge,
                 style: TextStyle(
-                  fontSize: 8.5,
+                  fontSize: 11,
                   height: 1,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.3,

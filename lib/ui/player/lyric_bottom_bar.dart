@@ -28,10 +28,22 @@ class LyricTogglePill extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.70)
         : Colors.white.withValues(alpha: 0.22);
 
-    final content = GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    // 视觉药丸 34×30 不变，命中区扩到 44×44（HIG 默认控件），
+    // 并暴露开关语义给 VoiceOver。
+    final content = Semantics(
+      button: true,
+      toggled: isOn,
+      label: tooltip ?? label,
       onTap: onToggle,
-      child: Stack(
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onToggle,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
@@ -62,15 +74,19 @@ class LyricTogglePill extends StatelessWidget {
             child: Text(
               isOn ? 'on' : 'off',
               style: TextStyle(
-                fontSize: 8.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: effectiveColor,
                 height: 1,
                 letterSpacing: -0.2,
               ),
             ),
+              ),
+            ],
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
 
@@ -91,12 +107,21 @@ class _LyricSettingsPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: '调节歌词字号',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Semantics(
+        button: true,
+        label: '调节歌词字号',
         onTap: onTap,
-        child: Container(
-          width: 34,
-          height: 30,
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Container(
+                  width: 34,
+                  height: 30,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
@@ -113,6 +138,10 @@ class _LyricSettingsPill extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: Colors.white.withValues(alpha: 0.85),
               height: 1,
+            ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
