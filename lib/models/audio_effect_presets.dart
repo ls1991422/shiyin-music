@@ -32,6 +32,10 @@ class AudioEffectProfile {
     this.bassStrength = 0,
     this.surround = false,
     this.surroundStrength = 0,
+    this.vocalStrength = 0,
+    this.trebleStrength = 0,
+    this.reverbStrength = 0,
+    this.widthStrength = 0,
   });
 
   final String name;
@@ -45,6 +49,19 @@ class AudioEffectProfile {
 
   /// 环绕强度（0..1，映射到 Android Virtualizer strength / 桌面 stereotools）。
   final double surroundStrength;
+
+  /// 人声强度（-1..1，仅 iOS tap 链生效；其它平台忽略不报错）。
+  final double vocalStrength;
+
+  /// 高音/清晰度（-1..1，仅 iOS tap 链生效）。
+  final double trebleStrength;
+
+  /// 混响量（0..1，仅 iOS tap 链生效）。
+  final double reverbStrength;
+
+  /// 立体声宽度（0..1，仅 iOS tap 链生效；与 surroundStrength 取
+  /// 较大者，让档案能在 iOS 拉满宽度而不改变 Android 环绕强度）。
+  final double widthStrength;
 }
 
 /// 均衡器预设表（16 条）。各曲线调法依据公开曲风调音指引的通行要点，
@@ -158,6 +175,8 @@ const kAudioEffectProfiles = [
     bassStrength: 0.3,
     surround: true,
     surroundStrength: 0.85,
+    reverbStrength: 0.15,
+    widthStrength: 1.0,
   ),
   // 3D丽音：近平直的均衡轻抬 + 中低频细节，中等环绕。
   // 不走深 V：通透感来自「不动大结构 + 轻展宽」。
@@ -169,6 +188,9 @@ const kAudioEffectProfiles = [
     bassStrength: 0.2,
     surround: true,
     surroundStrength: 0.6,
+    trebleStrength: 0.2,
+    reverbStrength: 0.12,
+    widthStrength: 0.7,
   ),
   // 超重低音：低频大幅增强 + 高频同步收。指引要点：抬低频必收高频
   // 防浑浊；bass 0.95 逼近上限留少量余量防限幅爆音。
@@ -178,6 +200,7 @@ const kAudioEffectProfiles = [
     eqLevels: [900, 800, 600, 250, 0, -100, -150, -200, -150, -100],
     bassBoost: true,
     bassStrength: 0.95,
+    trebleStrength: -0.2,
   ),
   // 纯净人声：500-4k 主导、压低频避轰头（同「人声」预设要点）。
   // 不挂低音/环绕：任何染色都会抢人声的「干净靠前」。
@@ -185,6 +208,8 @@ const kAudioEffectProfiles = [
     name: '纯净人声',
     description: '中频突出，人声干净靠前',
     eqLevels: [-200, -100, 50, 250, 450, 550, 400, 150, 0, -100],
+    vocalStrength: 0.6,
+    trebleStrength: 0.15,
   ),
   // 现场演唱会：低频撑舞台、中频轻收让欢呼层、高频补空气。
   // 环绕 0.6 中等：还原「厅堂感」而非耳机头中展宽。
@@ -196,6 +221,8 @@ const kAudioEffectProfiles = [
     bassStrength: 0.35,
     surround: true,
     surroundStrength: 0.6,
+    reverbStrength: 0.35,
+    widthStrength: 0.6,
   ),
   // 深夜舒缓：压高频 + 轻低频。指引要点：夜听疲劳源在 2k 以上，
   // 高频大幅下压、低频轻托防声音发「瘦」，bass 仅 0.15。
@@ -205,5 +232,8 @@ const kAudioEffectProfiles = [
     eqLevels: [-100, 0, 100, 200, 250, 150, 50, -50, -150, -300],
     bassBoost: true,
     bassStrength: 0.15,
+    vocalStrength: 0.1,
+    trebleStrength: -0.4,
+    reverbStrength: 0.15,
   ),
 ];

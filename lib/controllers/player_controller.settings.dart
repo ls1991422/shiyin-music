@@ -629,6 +629,29 @@ mixin _PlayerSettings on _PlayerControllerBase {
         prefs.getBool(_surroundEnabledSettingKey) ?? surroundEnabled;
     surroundStrength =
         prefs.getDouble(_surroundStrengthSettingKey) ?? surroundStrength;
+    vocalStrength =
+        (prefs.getDouble(_vocalStrengthSettingKey) ?? vocalStrength).clamp(
+          -1.0,
+          1.0,
+        );
+    trebleStrength =
+        (prefs.getDouble(_trebleStrengthSettingKey) ?? trebleStrength).clamp(
+          -1.0,
+          1.0,
+        );
+    reverbStrength =
+        (prefs.getDouble(_reverbStrengthSettingKey) ?? reverbStrength).clamp(
+          0.0,
+          1.0,
+        );
+    widthStrength =
+        (prefs.getDouble(_widthStrengthSettingKey) ?? widthStrength).clamp(
+          0.0,
+          1.0,
+        );
+    customEqualizerPresets = _decodeCustomEqualizerPresets(
+      prefs.getString(_customEqualizerPresetsSettingKey),
+    );
     audioInterruptionEnabled =
         prefs.getBool(_audioInterruptionEnabledSettingKey) ??
         audioInterruptionEnabled;
