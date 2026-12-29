@@ -5,6 +5,10 @@ mixin _PlayerEffects on _PlayerControllerBase {
   bool get isAudioEffectsSupported => _audioEffects.isAudioEffectsSupported;
   bool get isBassBoostSupported => _audioEffects.isBassBoostSupported;
   bool get isSurroundSupported => _audioEffects.isSurroundSupported;
+
+  /// iOS 专属增强项（人声/高音/混响滑杆）是否渲染：只有 iOS tap 链
+  /// 有这三件，其它平台整块隐藏不留死控件（仿 isSurroundSupported）。
+  bool get isIOSEffectsSupported => _audioEffects.isIOSEffectsChannel;
   bool get loudnessEnabled => _loudness.isEnabled;
   bool get isLoudnessAnalysisSupported => _loudness.isAnalysisSupported;
   String get audioEffectsLabel {
@@ -19,6 +23,15 @@ mixin _PlayerEffects on _PlayerControllerBase {
     }
     if (surroundEnabled && isSurroundSupported) {
       return '环绕 ${(surroundStrength * 100).round()}%';
+    }
+    if (isIOSEffectsSupported && reverbStrength > 0.01) {
+      return '混响 ${(reverbStrength * 100).round()}%';
+    }
+    if (isIOSEffectsSupported && vocalStrength.abs() > 0.01) {
+      return '人声 ${(vocalStrength * 100).round()}%';
+    }
+    if (isIOSEffectsSupported && trebleStrength.abs() > 0.01) {
+      return '高音 ${(trebleStrength * 100).round()}%';
     }
     return '关闭';
   }
@@ -121,10 +134,20 @@ mixin _PlayerEffects on _PlayerControllerBase {
     equalizerEnabled = false;
     bassBoostEnabled = false;
     surroundEnabled = false;
+    // iOS 专属增强项没有独立开关、非零即生效，全关时一并清零
+    // （曲线与低音/环绕强度仍保留记忆，见上方注释）。
+    vocalStrength = 0;
+    trebleStrength = 0;
+    reverbStrength = 0;
+    widthStrength = 0;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_equalizerEnabledSettingKey, false);
     await prefs.setBool(_bassBoostEnabledSettingKey, false);
     await prefs.setBool(_surroundEnabledSettingKey, false);
+    await prefs.setDouble(_vocalStrengthSettingKey, 0);
+    await prefs.setDouble(_trebleStrengthSettingKey, 0);
+    await prefs.setDouble(_reverbStrengthSettingKey, 0);
+    await prefs.setDouble(_widthStrengthSettingKey, 0);
     await _applyEqualizer();
     await _applyBassBoost();
     await _applySurround();
@@ -168,6 +191,11 @@ mixin _PlayerEffects on _PlayerControllerBase {
 
   @override
   Future<void> _applyEqualizer() async {
+    // iOS tap 链参数是整体快照，任一子项变化都整包下发。
+    if (_audioEffects.isIOSEffectsChannel) {
+      await _applyIOSEffects();
+      return;
+    }
     // Android 走原生均衡器；桌面（Windows/Linux）把 EQ 编进 mpv 滤镜链。
     if (_audioEffects.isAndroidEffectsChannel) {
       await _audioEffects.configureEqualizer(
@@ -183,6 +211,10 @@ mixin _PlayerEffects on _PlayerControllerBase {
 
   @override
   Future<void> _applyBassBoost() async {
+    if (_audioEffects.isIOSEffectsChannel) {
+      await _applyIOSEffects();
+      return;
+    }
     // Android 走原生 BassBoost；桌面折算成 EQ 低频搁架（见
     // DesktopAudioFilters 注释），随整条 mpv 滤镜链一起重算。
     if (_audioEffects.isAndroidEffectsChannel) {
@@ -222,6 +254,9 @@ mixin _PlayerEffects on _PlayerControllerBase {
       return;
     }
     surroundStrength = nextStrength;
+    // iOS 宽度与环绕同语义：手动拖环绕滑杆时宽度跟随，避免档案
+    // 拉满的宽度（1.0）盖住滑杆读数下不来。
+    widthStrength = nextStrength;
     if (surroundEnabled) {
       unawaited(_applySurround());
     }
@@ -230,6 +265,7 @@ mixin _PlayerEffects on _PlayerControllerBase {
     if (persist) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setDouble(_surroundStrengthSettingKey, nextStrength);
+      await prefs.setDouble(_widthStrengthSettingKey, nextStrength);
     }
   }
 
@@ -246,12 +282,21 @@ mixin _PlayerEffects on _PlayerControllerBase {
     bassBoostStrength = profile.bassStrength;
     surroundEnabled = profile.surround;
     surroundStrength = profile.surroundStrength;
+    // iOS 专属字段：其它平台只落盘不生效（下发路由不读），无副作用。
+    vocalStrength = profile.vocalStrength;
+    trebleStrength = profile.trebleStrength;
+    reverbStrength = profile.reverbStrength;
+    widthStrength = profile.widthStrength;
     await _persistEqualizer();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_bassBoostEnabledSettingKey, bassBoostEnabled);
     await prefs.setDouble(_bassBoostStrengthSettingKey, bassBoostStrength);
     await prefs.setBool(_surroundEnabledSettingKey, surroundEnabled);
     await prefs.setDouble(_surroundStrengthSettingKey, surroundStrength);
+    await prefs.setDouble(_vocalStrengthSettingKey, vocalStrength);
+    await prefs.setDouble(_trebleStrengthSettingKey, trebleStrength);
+    await prefs.setDouble(_reverbStrengthSettingKey, reverbStrength);
+    await prefs.setDouble(_widthStrengthSettingKey, widthStrength);
     await _applyEqualizer();
     await _applyBassBoost();
     await _applySurround();
@@ -263,6 +308,10 @@ mixin _PlayerEffects on _PlayerControllerBase {
   /// audio-only libmpv 无环绕滤镜，isSurroundSupported 关闭）。
   @override
   Future<void> _applySurround() async {
+    if (_audioEffects.isIOSEffectsChannel) {
+      await _applyIOSEffects();
+      return;
+    }
     // Android 走原生 Virtualizer；桌面折进 mpv 滤镜链整体重算。
     if (_audioEffects.isAndroidEffectsChannel) {
       await _audioEffects.configureVirtualizer(
@@ -274,6 +323,160 @@ mixin _PlayerEffects on _PlayerControllerBase {
       return;
     }
     await _applyDesktopAudioFilters();
+  }
+
+  /// iOS：把全部音效状态一次性下发给 tap 链（整体快照）。启动恢复走
+  /// _restoreSettings 末尾既有的 _applyEqualizer/_applyBassBoost/
+  /// _applySurround 调用点，iOS 下三者都汇到这里，无需另加启动下发。
+  Future<void> _applyIOSEffects() async {
+    final anyEnabled =
+        equalizerEnabled ||
+        bassBoostEnabled ||
+        surroundEnabled ||
+        vocalStrength.abs() > 0.001 ||
+        trebleStrength.abs() > 0.001 ||
+        reverbStrength > 0.001;
+    await _audioEffects.configureIOSEffects(
+      enabled: anyEnabled,
+      eqEnabled: equalizerEnabled,
+      eqLevels: equalizerLevels,
+      bassEnabled: bassBoostEnabled,
+      bassStrength: bassBoostStrength,
+      surroundEnabled: surroundEnabled,
+      surroundStrength: surroundStrength,
+      vocalStrength: vocalStrength,
+      trebleStrength: trebleStrength,
+      reverbStrength: reverbStrength,
+      // 环绕关时宽度一并归零，免得档案残留宽度在关环绕后还展宽。
+      widthStrength: surroundEnabled ? widthStrength : 0,
+    );
+  }
+
+  /// 人声强度 -1..1（仅 iOS 生效，0 为关，无独立开关）。
+  Future<void> setVocalStrength(double strength, {bool persist = true}) async {
+    final next = strength.clamp(-1.0, 1.0);
+    if ((vocalStrength - next).abs() < 0.001) {
+      return;
+    }
+    vocalStrength = next;
+    unawaited(_applyIOSEffects());
+    notifyListeners();
+    if (persist) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_vocalStrengthSettingKey, next);
+    }
+  }
+
+  /// 高音/清晰度 -1..1（仅 iOS 生效，0 为关）。
+  Future<void> setTrebleStrength(
+    double strength, {
+    bool persist = true,
+  }) async {
+    final next = strength.clamp(-1.0, 1.0);
+    if ((trebleStrength - next).abs() < 0.001) {
+      return;
+    }
+    trebleStrength = next;
+    unawaited(_applyIOSEffects());
+    notifyListeners();
+    if (persist) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_trebleStrengthSettingKey, next);
+    }
+  }
+
+  /// 混响量 0..1（仅 iOS 生效，0 为关）。
+  Future<void> setReverbStrength(
+    double strength, {
+    bool persist = true,
+  }) async {
+    final next = strength.clamp(0.0, 1.0);
+    if ((reverbStrength - next).abs() < 0.001) {
+      return;
+    }
+    reverbStrength = next;
+    unawaited(_applyIOSEffects());
+    notifyListeners();
+    if (persist) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_reverbStrengthSettingKey, next);
+    }
+  }
+
+  /// 把当前 EQ 曲线存为命名自定义预设（同名覆盖）。保存即选中该
+  /// 预设名，卡片区随之高亮；曲线本身不变、无需重新下发。
+  Future<void> saveCustomEqualizerPreset(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+    final preset = AudioEffectPreset(
+      name: trimmed,
+      levels: List<int>.of(equalizerLevels),
+    );
+    customEqualizerPresets = [
+      for (final existing in customEqualizerPresets)
+        if (existing.name != trimmed) existing,
+      preset,
+    ];
+    equalizerPresetName = trimmed;
+    await _persistCustomEqualizerPresets();
+    await _persistEqualizer();
+    notifyListeners();
+  }
+
+  /// 删除自定义预设；删的正是当前选中名时回落「自定义」（曲线保留）。
+  Future<void> deleteCustomEqualizerPreset(String name) async {
+    customEqualizerPresets = [
+      for (final existing in customEqualizerPresets)
+        if (existing.name != name) existing,
+    ];
+    if (equalizerPresetName == name) {
+      equalizerPresetName = '自定义';
+      await _persistEqualizer();
+    }
+    await _persistCustomEqualizerPresets();
+    notifyListeners();
+  }
+
+  Future<void> _persistCustomEqualizerPresets() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _customEqualizerPresetsSettingKey,
+      jsonEncode([
+        for (final preset in customEqualizerPresets)
+          {'name': preset.name, 'levels': preset.levels},
+      ]),
+    );
+  }
+
+  @override
+  List<AudioEffectPreset> _decodeCustomEqualizerPresets(String? raw) {
+    if (raw == null || raw.isEmpty) {
+      return const [];
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        return const [];
+      }
+      return [
+        for (final entry in decoded)
+          if (entry is Map &&
+              entry['name'] is String &&
+              entry['levels'] is List)
+            AudioEffectPreset(
+              name: entry['name'] as String,
+              levels: [
+                for (final level in entry['levels'] as List)
+                  if (level is num) level.round(),
+              ],
+            ),
+      ];
+    } catch (_) {
+      // 坏 JSON：当作无自定义预设，不影响其余设置恢复。
+      return const [];
+    }
   }
 
   /// 桌面端：把 EQ/低音/环绕统一编译成 mpv af 滤镜链（just_audio_media_kit
