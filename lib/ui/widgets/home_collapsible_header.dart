@@ -58,7 +58,7 @@ class HomeCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
     this.vsync,
     this.topPadding = 0.0,
     this.topMargin = 8.0,
-    this.searchBarHeight = 36.0,
+    this.searchBarHeight = 44.0, // HIG 44pt 触控目标
     this.tabBarHeight = 36.0,
     this.bottomPadding = 6.0,
     this.spacing = 8.0,
@@ -364,7 +364,7 @@ class HomeSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 统一样式唯一来源：见 AppSearchField.tap（36 高胶囊 + #F3F4F6 底）。
+    // 统一样式唯一来源：见 AppSearchField.tap（44 高胶囊 + #F3F4F6 底）。
     Widget content = AppSearchField.tap(
       onTap: () => _handleTap(context),
       hintText: hintText,

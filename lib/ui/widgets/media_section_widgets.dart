@@ -409,7 +409,7 @@ class _MediaCoverCard extends StatelessWidget {
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colorScheme.onPrimary,
                             fontWeight: FontWeight.w700,
-                            fontSize: 10,
+                            fontSize: 11,
                             height: 1.1,
                           ),
                         ),
@@ -619,7 +619,7 @@ class _MediaVideoCard extends StatelessWidget {
                           formatDuration(video.duration),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colorScheme.onPrimary,
-                            fontSize: 10,
+                            fontSize: 11,
                             height: 1.1,
                             fontWeight: FontWeight.w600,
                           ),

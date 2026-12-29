@@ -353,7 +353,7 @@ class _DesktopQualityMenuItemState extends State<_DesktopQualityMenuItem> {
                 child: Text(
                   widget.quality.badge,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: widget.isSelected
                         ? colorScheme.primary
