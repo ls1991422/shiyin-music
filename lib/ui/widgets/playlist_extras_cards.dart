@@ -93,7 +93,7 @@ class PlaylistExtrasPill extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               color: cs.primary,
               height: 1.2,
@@ -167,7 +167,7 @@ class PlaylistExtrasPlaylistGridCard extends StatelessWidget {
                         maxLines: 1,
                         style: TextStyle(
                           color: cs.onInverseSurface,
-                          fontSize: 10.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w600,
                           height: 1.15,
                         ),

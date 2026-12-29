@@ -60,13 +60,23 @@ class MiniPlayer extends StatelessWidget {
             // heightFactor: 1 —— 调用方常把它放进 Align/Positioned 的宽松
             // 高度约束里；不收缩的话本组件会撑满整屏，点击热区与定位都会错。
             heightFactor: 1,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              button: true,
+              label:
+                  '正在播放：${song.title}，${song.artist}。点按打开播放页，长按${player.isPlaying ? '暂停' : '播放'}',
               onTap: () => _openPlayer(context),
               onLongPress: () {
                 HapticFeedback.lightImpact();
                 player.togglePlay();
               },
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _openPlayer(context),
+                  onLongPress: () {
+                    HapticFeedback.lightImpact();
+                    player.togglePlay();
+                  },
               child: Container(
                 width: podSize,
                 height: podSize,
@@ -87,12 +97,14 @@ class MiniPlayer extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Center(
-                  child: NowPlayingDisc(
-                    player: player,
-                    ringSize: ringSize,
-                    coverSize: coverSize,
+                  child: Center(
+                    child: NowPlayingDisc(
+                      player: player,
+                      ringSize: ringSize,
+                      coverSize: coverSize,
+                    ),
                   ),
+                ),
                 ),
               ),
             ),
