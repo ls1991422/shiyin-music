@@ -5,6 +5,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
 import '../form_factor.dart';
+import '../ios_motion.dart';
 import '../player/player_route.dart';
 import 'liquid_glass.dart';
 import 'now_playing_disc.dart';
@@ -75,7 +76,9 @@ class MiniPlayer extends StatelessWidget {
                     HapticFeedback.lightImpact();
                     player.togglePlay();
                   },
-              child: SizedBox(
+              child: SpringPressable(
+                pressedScale: 0.94,
+                child: SizedBox(
                 width: podSize,
                 height: podSize,
                 child: LiquidGlass(
@@ -87,6 +90,7 @@ class MiniPlayer extends StatelessWidget {
                       coverSize: coverSize,
                     ),
                   ),
+                ),
                 ),
                 ),
                 ),

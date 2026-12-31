@@ -4,6 +4,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
 import '../form_factor.dart';
+import '../ios_motion.dart';
 import '../pages/player_page.dart';
 
 class PlayerPageRoute<T> extends PageRouteBuilder<T> {
@@ -18,22 +19,24 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
               builder(context),
           transitionsBuilder:
               (context, animation, secondaryAnimation, child) {
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: IosMotion.sheetCurve,
+              reverseCurve: IosMotion.sheetCurve,
+            );
             return SlideTransition(
               position: Tween<Offset>(
                 begin: const Offset(0, 1),
                 end: Offset.zero,
-              ).animate(
-                CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                  reverseCurve: Curves.easeInCubic,
-                ),
+              ).animate(curved),
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.98, end: 1).animate(curved),
+                child: child,
               ),
-              child: child,
             );
           },
-          transitionDuration: const Duration(milliseconds: 300),
-          reverseTransitionDuration: const Duration(milliseconds: 250),
+          transitionDuration: const Duration(milliseconds: 420),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
         );
 
   /// 跨平台自适应打开播放页：PC 桌面端或车机横屏双拼模式走普通 MaterialPageRoute，移动端竖屏走 PlayerPageRoute

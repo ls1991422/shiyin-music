@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -309,7 +310,14 @@ class AppTheme {
           : null,
       pageTransitionsTheme: desktop
           ? const PageTransitionsTheme(builders: _desktopPageTransitions)
-          : null,
+          : const PageTransitionsTheme(
+              builders: <TargetPlatform, PageTransitionsBuilder>{
+                // iOS 原生转场：右滑返回手势 + 视差，与系统 App 一致。
+                TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+                TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+                TargetPlatform.android: ZoomPageTransitionsBuilder(),
+              },
+            ),
     );
   }
 

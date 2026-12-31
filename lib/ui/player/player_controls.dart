@@ -6,6 +6,7 @@ import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/playback_quality_status.dart';
 import '../form_factor.dart';
+import '../ios_motion.dart';
 import '../widgets/audio_quality_sheet.dart';
 import '../widgets/climax_slider_track.dart';
 import '../widgets/desktop_anchored_menu.dart';
@@ -383,7 +384,8 @@ class Controls extends StatelessWidget {
         // 播放键轻染品牌色表主操作，其余无色（liquid-glass.md 颜色克制）。
         Widget glassKey(double dimension, Widget button,
             {bool prominent = false}) {
-          return SizedBox.square(
+          return SpringPressable(
+            child: SizedBox.square(
             dimension: dimension,
             child: LiquidGlass(
               circle: true,
@@ -392,6 +394,7 @@ class Controls extends StatelessWidget {
                   ? Theme.of(context).colorScheme.primary
                   : null,
               child: button,
+            ),
             ),
           );
         }
@@ -432,7 +435,15 @@ class Controls extends StatelessWidget {
             padding: EdgeInsets.zero,
             onPressed: player.isPreparing ? null : player.togglePlay,
             iconSize: playIconSize,
-            icon: player.isPreparing
+            icon: AnimatedSwitcher(
+              duration: IosMotion.fast,
+              switchInCurve: Curves.easeOutBack,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: animation,
+                child: FadeTransition(opacity: animation, child: child),
+              ),
+              child: player.isPreparing
                 ? SizedBox.square(
                     dimension: isCar ? 36 : (compact ? 24 : 28),
                     child: const CircularProgressIndicator(
@@ -444,7 +455,9 @@ class Controls extends StatelessWidget {
                     player.isPlaying
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
+                    key: ValueKey(player.isPlaying),
                   ),
+            ),
           ),
           prominent: true,
         );
@@ -583,13 +596,15 @@ class GlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: LiquidGlass(
+      child: SpringPressable(
+        child: LiquidGlass(
         circle: true,
         onMedia: true,
         child: IconButton(
           color: Colors.white,
           onPressed: onPressed,
           icon: Icon(icon),
+        ),
         ),
       ),
     );
