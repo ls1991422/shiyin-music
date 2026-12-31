@@ -64,7 +64,13 @@ class _AudioEffectsPageState extends State<AudioEffectsPage> {
 
             // 主界面即卡片选择（音效档案 + 均衡器预设 + 自定义入口），
             // 手动调线在「自定义」卡推入的深层页；增强保持第二 tab。
-            return Column(
+            // 大屏限宽 680 居中：滑杆/卡片不拉满 iPad 整宽。
+            return Center(
+              child: SizedBox(
+                width: MediaQuery.sizeOf(context).width > 680
+                    ? 680
+                    : MediaQuery.sizeOf(context).width,
+                child: Column(
               children: [
                 _EffectTabs(index: _tabIndex, onChanged: _setTab),
                 Expanded(
@@ -72,7 +78,9 @@ class _AudioEffectsPageState extends State<AudioEffectsPage> {
                       ? _EffectsCardPanel(player: player)
                       : _EnhancePanel(player: player),
                 ),
-              ],
+                ],
+                ),
+              ),
             );
           },
         ),
@@ -292,9 +300,16 @@ class _EqualizerEditorPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('自定义均衡器')),
-      body: AnimatedBuilder(
-        animation: player,
-        builder: (context, _) => _EqualizerPanel(player: player),
+      body: Center(
+        child: SizedBox(
+          width: MediaQuery.sizeOf(context).width > 680
+              ? 680
+              : MediaQuery.sizeOf(context).width,
+          child: AnimatedBuilder(
+            animation: player,
+            builder: (context, _) => _EqualizerPanel(player: player),
+          ),
+        ),
       ),
     );
   }

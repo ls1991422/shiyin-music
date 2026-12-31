@@ -167,6 +167,8 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
+        // iPad 大屏 sheet 限宽 640 居中，不拉满整宽（手机宽 <640 不受影响）。
+        constraints: const BoxConstraints(maxWidth: 640),
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,

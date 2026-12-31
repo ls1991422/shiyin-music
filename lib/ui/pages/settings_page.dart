@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../adaptive_layout.dart';
 import 'package:flutter/services.dart';
 
 import '../../controllers/auth_controller.dart';
@@ -117,7 +118,12 @@ class SettingsPage extends StatelessWidget {
           ]),
           builder: (context, _) {
             return ListView(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 120),
+              padding: EdgeInsets.fromLTRB(
+                AdaptiveLayout.readableHorizontalPadding(context),
+                10,
+                AdaptiveLayout.readableHorizontalPadding(context),
+                120,
+              ),
               children: [
                 // 账号
                 AccountSettingsSection(
