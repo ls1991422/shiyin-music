@@ -18,7 +18,7 @@ void main() {
 
   group('AdaptiveLayout.gridColumnsForWidth', () {
     test('低于网格起点返回 min', () {
-      expect(AdaptiveLayout.gridColumnsForWidth(839), 2);
+      expect(AdaptiveLayout.gridColumnsForWidth(799), 2);
     });
 
     test('按最小项宽计算并夹在 [min, max]', () {
@@ -41,10 +41,10 @@ void main() {
       );
     });
 
-    test('medium 区间(600-839)恒返回 min（钉住早退守卫行为）', () {
+    test('medium 区间(600-799)恒返回 min（钉住早退守卫行为）', () {
       expect(AdaptiveLayout.gridColumnsForWidth(600), 2);
       expect(AdaptiveLayout.gridColumnsForWidth(700), 2);
-      expect(AdaptiveLayout.gridColumnsForWidth(839), 2);
+      expect(AdaptiveLayout.gridColumnsForWidth(799), 2);
     });
   });
 }
