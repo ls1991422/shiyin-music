@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -154,6 +155,86 @@ class _FadeSlideInState extends State<FadeSlideIn>
         ),
       ),
       child: widget.child,
+    );
+  }
+}
+
+/// 二级页面转场：接近 UIKit UINavigationController push。
+///
+/// 继承 [CupertinoPageTransitionsBuilder] 而非自绘平移：右滑返回手势
+/// （左边缘拖动驱动 pop）与出场页视差位移（约 -1/3 宽）都由父类
+/// 提供，手势逻辑是 Flutter 私有实现、无法经 PageTransitionsBuilder
+/// 拿到 route 的手势 controller 自行移植，继承是保留手势的唯一稳妥路。
+///
+/// 在父类之上补三件原生细节：
+/// 1. 曲线重映射：animation/secondaryAnimation 先经 [IosMotion.sheetCurve]
+///    再交给父类。MaterialPageRoute 时长固定 300ms 无法经 builder 改，
+///    强减速曲线下前段快、尾段缓落，体感接近原生约 350ms 弹簧收尾，
+///    不再是匀速平移的生硬感。返回（reverse）同曲线反向自然。
+/// 2. 入场页左边缘投影：随进度渐隐，页面到位后不留边线。
+/// 3. 出场页压暗：secondaryAnimation 驱动黑色 overlay 0→0.12，
+///    与视差位移同曲线，层次感与原生一致。
+/// 原生 push 无缩放，故不加缩放。
+class IosPageTransitionsBuilder extends CupertinoPageTransitionsBuilder {
+  const IosPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: IosMotion.sheetCurve,
+      reverseCurve: IosMotion.sheetCurve,
+    );
+    final curvedSecondary = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: IosMotion.sheetCurve,
+      reverseCurve: IosMotion.sheetCurve,
+    );
+    // 投影与压暗叠在 child 上再交给父类：父类负责平移/视差/手势，
+    // 装饰随页面一起移动（投影在入场页左边缘、压暗盖在出场页上）。
+    final decorated = AnimatedBuilder(
+      animation: Listenable.merge([curved, curvedSecondary]),
+      builder: (context, inner) {
+        final t = curved.value.clamp(0.0, 1.0);
+        final dim = 0.12 * curvedSecondary.value.clamp(0.0, 1.0);
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25 * (1 - t * t)),
+                blurRadius: 24,
+                offset: const Offset(-6, 0),
+              ),
+            ],
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              inner!,
+              if (dim > 0)
+                IgnorePointer(
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: dim),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+      child: child,
+    );
+    return super.buildTransitions(
+      route,
+      context,
+      curved,
+      curvedSecondary,
+      decorated,
     );
   }
 }

@@ -1,12 +1,12 @@
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'design_tokens.dart';
 import 'form_factor.dart';
+import 'ios_motion.dart';
 
 class AppTheme {
   static const blue = Color(0xFF1478FF);
@@ -313,8 +313,8 @@ class AppTheme {
           : const PageTransitionsTheme(
               builders: <TargetPlatform, PageTransitionsBuilder>{
                 // iOS 原生转场：右滑返回手势 + 视差，与系统 App 一致。
-                TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-                TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+                TargetPlatform.iOS: IosPageTransitionsBuilder(),
+                TargetPlatform.macOS: IosPageTransitionsBuilder(),
                 TargetPlatform.android: ZoomPageTransitionsBuilder(),
               },
             ),
