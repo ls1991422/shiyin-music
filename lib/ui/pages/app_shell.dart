@@ -13,6 +13,7 @@ import '../../services/app_events.dart';
 import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
 import '../widgets/lazy_indexed_stack.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/now_playing_disc.dart';
 import '../widgets/toast.dart';
 import '../widgets/touch_sidebar.dart';
@@ -621,8 +622,8 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// 悬浮胶囊底栏（实色，无 BackdropFilter）— 参考上游 ` _LiquidGlassBottomBar` 的居中唱片交互，
-/// 但以实色 + 轻阴影实现，避免 `ImageFilter.blur` 在车机/低端机上的离屏缓冲与掉帧。
+/// 悬浮胶囊底栏（液态玻璃）— 功能层材质，内容从玻璃下透过；
+/// 模糊面积仅胶囊本身。车机/低端机若掉帧可调 LiquidGlass.sigma。
 class _FloatingBottomBar extends StatefulWidget {
   const _FloatingBottomBar({
     required this.currentIndex,
@@ -666,8 +667,6 @@ class _FloatingBottomBarState extends State<_FloatingBottomBar> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Align(
@@ -677,24 +676,9 @@ class _FloatingBottomBarState extends State<_FloatingBottomBar> {
         child: Container(
           height: 62,
           constraints: const BoxConstraints(maxWidth: 380),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E2433) : Colors.white,
+          child: LiquidGlass(
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: .12)
-                  : colorScheme.outlineVariant.withValues(alpha: .5),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? .28 : .12),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Row(
+            child: Row(
             children: [
               _BottomNavItem(
                 icon: Icons.home_outlined,
@@ -712,6 +696,7 @@ class _FloatingBottomBarState extends State<_FloatingBottomBar> {
                 onTap: _handleLibraryTap,
               ),
             ],
+            ),
           ),
         ),
       ),

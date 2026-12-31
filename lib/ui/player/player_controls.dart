@@ -9,6 +9,7 @@ import '../form_factor.dart';
 import '../widgets/audio_quality_sheet.dart';
 import '../widgets/climax_slider_track.dart';
 import '../widgets/desktop_anchored_menu.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/song_action_sheets.dart' show toggleLikeWithFeedback;
 import '../widgets/toast.dart';
 
@@ -378,9 +379,26 @@ class Controls extends StatelessWidget {
             (dense ? 3.0 : (isCar ? 24.0 : (compact ? 5.0 : 9.0))) * carFit;
 
         // ---- 各按钮 ----
-        final modeButton = SizedBox.square(
-          dimension: edgeButtonSize,
-          child: IconButton(
+        // 主控制键液态玻璃（功能层）：尺寸/触控区不变，玻璃只做表面；
+        // 播放键轻染品牌色表主操作，其余无色（liquid-glass.md 颜色克制）。
+        Widget glassKey(double dimension, Widget button,
+            {bool prominent = false}) {
+          return SizedBox.square(
+            dimension: dimension,
+            child: LiquidGlass(
+              circle: true,
+              onMedia: bright,
+              tint: prominent
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
+              child: button,
+            ),
+          );
+        }
+
+        final modeButton = glassKey(
+          edgeButtonSize,
+          IconButton(
             tooltip: player.playbackModeLabel,
             color: color,
             iconSize: edgeIconSize,
@@ -395,9 +413,9 @@ class Controls extends StatelessWidget {
             icon: Icon(_playbackModeIcon(player.playbackMode)),
           ),
         );
-        final previousButton = SizedBox.square(
-          dimension: skipButtonSize,
-          child: IconButton(
+        final previousButton = glassKey(
+          skipButtonSize,
+          IconButton(
             tooltip: '上一首',
             color: color,
             iconSize: skipIconSize,
@@ -406,9 +424,9 @@ class Controls extends StatelessWidget {
             icon: const Icon(Icons.skip_previous_rounded),
           ),
         );
-        final playButton = SizedBox.square(
-          dimension: playButtonSize,
-          child: IconButton(
+        final playButton = glassKey(
+          playButtonSize,
+          IconButton(
             tooltip: player.isPlaying ? '暂停' : '播放',
             color: color,
             padding: EdgeInsets.zero,
@@ -428,10 +446,11 @@ class Controls extends StatelessWidget {
                         : Icons.play_arrow_rounded,
                   ),
           ),
+          prominent: true,
         );
-        final nextButton = SizedBox.square(
-          dimension: skipButtonSize,
-          child: IconButton(
+        final nextButton = glassKey(
+          skipButtonSize,
+          IconButton(
             tooltip: '下一首',
             color: color,
             iconSize: skipIconSize,
@@ -440,9 +459,9 @@ class Controls extends StatelessWidget {
             icon: const Icon(Icons.skip_next_rounded),
           ),
         );
-        final queueButton = SizedBox.square(
-          dimension: edgeButtonSize,
-          child: IconButton(
+        final queueButton = glassKey(
+          edgeButtonSize,
+          IconButton(
             tooltip: '播放列表',
             color: color,
             iconSize: edgeIconSize,
@@ -460,9 +479,9 @@ class Controls extends StatelessWidget {
             animation: auth,
             builder: (context, _) {
               final liked = auth.isLiked(song);
-              return SizedBox.square(
-                dimension: edgeButtonSize,
-                child: IconButton(
+              return glassKey(
+                edgeButtonSize,
+                IconButton(
                   tooltip: liked ? '取消喜欢' : '喜欢',
                   color: color,
                   iconSize: edgeIconSize,
@@ -564,10 +583,9 @@ class GlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.white.withValues(alpha: .14),
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
+      child: LiquidGlass(
+        circle: true,
+        onMedia: true,
         child: IconButton(
           color: Colors.white,
           onPressed: onPressed,

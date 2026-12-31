@@ -6,14 +6,14 @@ import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
 import '../form_factor.dart';
 import '../player/player_route.dart';
+import 'liquid_glass.dart';
 import 'now_playing_disc.dart';
 
 /// 详情页底部悬浮唱片（对齐上游 3.2.0 的 Floating Disc Pod）。
 ///
 /// 只保留一个圆盘：外圈环形播放进度 + 内部旋转封面；点击进播放页、
-/// 长按播放/暂停。上游用 BackdropFilter 做液态玻璃，本 fork 已在 388ad96
-/// 为车机/低端机移除迷你条的离屏 blur，这里用实色盘体 + 同款阴影/描边，
-/// 视觉语言与首页悬浮底栏一致且零离屏合成。
+/// 长按播放/暂停。盘体液态玻璃（功能层），与首页悬浮底栏同一材质；
+/// 模糊面积仅 58 圆盘。
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key, required this.player, required this.auth});
 
@@ -53,8 +53,6 @@ class MiniPlayer extends StatelessWidget {
           if (song == null) {
             return const SizedBox.shrink();
           }
-          final colorScheme = Theme.of(context).colorScheme;
-          final isDark = Theme.of(context).brightness == Brightness.dark;
           return Align(
             alignment: Alignment.bottomCenter,
             // heightFactor: 1 —— 调用方常把它放进 Align/Positioned 的宽松
@@ -77,26 +75,11 @@ class MiniPlayer extends StatelessWidget {
                     HapticFeedback.lightImpact();
                     player.togglePlay();
                   },
-              child: Container(
+              child: SizedBox(
                 width: podSize,
                 height: podSize,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark ? const Color(0xFF1E2433) : Colors.white,
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: .12)
-                        : colorScheme.outlineVariant.withValues(alpha: .5),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? .30 : .14),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
+                child: LiquidGlass(
+                  circle: true,
                   child: Center(
                     child: NowPlayingDisc(
                       player: player,
@@ -104,6 +87,7 @@ class MiniPlayer extends StatelessWidget {
                       coverSize: coverSize,
                     ),
                   ),
+                ),
                 ),
                 ),
               ),
