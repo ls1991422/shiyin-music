@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../adaptive_layout.dart';
 
 import 'package:flutter/material.dart';
 
@@ -65,9 +66,9 @@ class _StatusBarLyricsSettingsPageState
       // 底部留白之外再给系统导航栏让位（窗口在系统栏下面时，issue #48）。
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          16,
+              AdaptiveLayout.readableHorizontalPadding(context, base: 16),
           8,
-          16,
+          AdaptiveLayout.readableHorizontalPadding(context, base: 16),
           40 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [

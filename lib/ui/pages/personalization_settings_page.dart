@@ -60,9 +60,9 @@ class _PersonalizationSettingsPageState
           // 底部留白之外再给系统导航栏让位（窗口在系统栏下面时，issue #48）。
           return ListView(
             padding: EdgeInsets.fromLTRB(
-              16,
+              AdaptiveLayout.readableHorizontalPadding(context, base: 16),
               8,
-              16,
+              AdaptiveLayout.readableHorizontalPadding(context, base: 16),
               32 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [

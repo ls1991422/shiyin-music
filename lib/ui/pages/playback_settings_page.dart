@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../adaptive_layout.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -45,9 +46,9 @@ class PlaybackSettingsPage extends StatelessWidget {
           // 底部留白之外再给系统导航栏让位（窗口在系统栏下面时，issue #48）。
           return ListView(
             padding: EdgeInsets.fromLTRB(
-              18,
+              AdaptiveLayout.readableHorizontalPadding(context, base: 18),
               10,
-              18,
+              AdaptiveLayout.readableHorizontalPadding(context, base: 18),
               32 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
