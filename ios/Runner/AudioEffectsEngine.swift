@@ -170,7 +170,8 @@ enum AudioEffectsEngine {
       guard let item = item, let holder = holder else { return }
       // 回调可能不在主队列，挂 audioMix 统一切回主队列。
       DispatchQueue.main.async {
-        guard objc_getAssociatedObject(item, &attachedKey) === holder
+        guard (objc_getAssociatedObject(item, &attachedKey)
+          as? ObservationHolder) === holder
         else { return }
         if item.status == .failed {
           holder.invalidateAll()
