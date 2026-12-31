@@ -1066,6 +1066,8 @@ class _SearchPageState extends State<SearchPage> {
         ],
       ),
       body: AdaptiveContentPadding(
+        // iPad 横屏搜索结果限宽居中，列表行不拉满整宽。
+        maxWidth: 960,
         child: Stack(
           children: [
             Positioned.fill(
