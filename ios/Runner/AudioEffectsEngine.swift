@@ -143,40 +143,52 @@ enum AudioEffectsEngine {
 
   private static var attachedKey: UInt8 = 0
 
+  /// KVO 观察 token 持有者：挂上或失败后立即 invalidate，
+  /// 避免轨道迟到超过轮询窗口时整首挂不上音效。
+  private final class ObservationHolder {
+    var tokens: [NSKeyValueObservation] = []
+    func invalidateAll() {
+      tokens.forEach { $0.invalidate() }
+      tokens.removeAll()
+    }
+  }
+
   /// 给 item 的音频轨挂 audioMix+tap，同一 item 只挂一次。
-  /// asset 轨道异步加载（兼容 iOS 13 的 loadValuesAsynchronously），
-  /// 加载完回主线程设 audioMix；流媒体轨道迟到时有限次重试。
+  /// KVO 观察 item.status 与 item.tracks（.initial 立即回调一次）：
+  /// readyToPlay 且音频轨非空才挂，挂上立即 invalidate；
+  /// token 存在 item 的 associated object 上随 item 释放。
   fileprivate static func attach(to item: AVPlayerItem?) {
     guard let item = item else { return }
     if objc_getAssociatedObject(item, &attachedKey) != nil { return }
+    let holder = ObservationHolder()
     objc_setAssociatedObject(
-      item, &attachedKey, NSNumber(value: true),
-      .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+      item, &attachedKey, holder, .OBJC_ASSOCIATION_RETAIN_NONATOMIC
     )
-    loadTracksAndAttach(item, attempt: 0)
-  }
-
-  private static func loadTracksAndAttach(_ item: AVPlayerItem, attempt: Int) {
-    item.asset.loadValuesAsynchronously(forKeys: ["tracks"]) {
+    // 催 asset 异步加载轨道，KVO 回调负责等就绪。
+    item.asset.loadValuesAsynchronously(forKeys: ["tracks"]) {}
+    let check: () -> Void = { [weak item, weak holder] in
+      guard let item = item, let holder = holder else { return }
+      // 回调可能不在主队列，挂 audioMix 统一切回主队列。
       DispatchQueue.main.async {
-        let tracks = item.asset.tracks(withMediaType: .audio)
-        if tracks.isEmpty {
-          // HLS 等流媒体的轨道可能在就绪后才出现，重试几次再放弃，
-          // 放弃时清掉标记，后续 replace/insert 还能再挂。
-          if attempt < 6 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-              loadTracksAndAttach(item, attempt: attempt + 1)
-            }
-          } else {
-            objc_setAssociatedObject(
-              item, &attachedKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC
-            )
-          }
+        guard objc_getAssociatedObject(item, &attachedKey) === holder
+        else { return }
+        if item.status == .failed {
+          holder.invalidateAll()
+          objc_setAssociatedObject(
+            item, &attachedKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+          )
           return
         }
+        let tracks = item.asset.tracks(withMediaType: .audio)
+        guard item.status == .readyToPlay, !tracks.isEmpty else { return }
+        holder.invalidateAll()
         applyAudioMix(to: item, tracks: tracks)
       }
     }
+    holder.tokens = [
+      item.observe(\.status, options: [.initial]) { _, _ in check() },
+      item.observe(\.tracks, options: [.initial]) { _, _ in check() },
+    ]
   }
 
   private static func applyAudioMix(
