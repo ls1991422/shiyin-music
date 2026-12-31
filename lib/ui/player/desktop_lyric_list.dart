@@ -11,6 +11,7 @@ import '../../models/music_models.dart';
 import 'lyric_display_mode.dart';
 import 'lyric_karaoke_text.dart';
 import 'lyric_line_motion.dart';
+import '../ios_motion.dart';
 
 /// 桌面端歌词列表（PC 软件逻辑，对齐 QQ 音乐/网易云 PC）。
 ///
@@ -68,7 +69,7 @@ class _DesktopLyricListState extends State<DesktopLyricList>
 
   Curve get _scrollCurve => widget.motionStyle == LyricMotionStyle.depth
       ? const Cubic(0.16, 1.0, 0.3, 1.0)
-      : Curves.easeOutCubic;
+      : IosMotion.sheetCurve;
 
   late final ScrollController _scrollController;
   final _rowKeys = <int, GlobalKey>{};
