@@ -12,6 +12,7 @@ import 'artwork.dart';
 import 'desktop_anchored_menu.dart';
 import 'song_share.dart';
 import 'toast.dart';
+import '../ios_motion.dart';
 
 class SongSheetAction {
   const SongSheetAction({
@@ -150,6 +151,7 @@ Future<void> showSongActionSheet({
 
   return showModalBottomSheet<void>(
     context: context,
+    sheetAnimationStyle: IosMotion.sheetStyle,
     showDragHandle: true,
     // 参考稿（截图 2）：浅蓝灰底 + 白色浮起按钮/卡片。
     // 浅色用 surfaceContainer（#F4F7FB）做底，白按钮/白列表卡浮在上面；
@@ -420,6 +422,7 @@ Future<bool> showAddSongsToPlaylistSheet({
   } else {
     picked = await showModalBottomSheet<PlaylistSummary>(
       context: context,
+      sheetAnimationStyle: IosMotion.sheetStyle,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (sheetContext) {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/music_models.dart';
 import '../form_factor.dart';
 import 'desktop_anchored_menu.dart';
+import '../ios_motion.dart';
 
 Future<AudioQuality?> showAudioQualitySheet({
   required BuildContext context,
@@ -123,6 +124,7 @@ Future<AudioQuality?> showAudioQualitySheet({
 
   return showModalBottomSheet<AudioQuality>(
     context: context,
+    sheetAnimationStyle: IosMotion.sheetStyle,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (sheetContext) {
