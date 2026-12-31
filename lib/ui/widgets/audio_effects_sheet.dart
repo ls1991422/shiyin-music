@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../controllers/player_controller.dart';
 import 'app_dialog.dart';
+import 'damped_slider.dart';
 
 /// 打开「自定义音效」页。
 ///
@@ -889,7 +890,7 @@ class _EnhancePanel extends StatelessWidget {
           children: [
             const Text('Bass'),
             Expanded(
-              child: Slider(
+              child: DampedSlider(
                 value: player.bassBoostStrength,
                 onChanged: player.bassBoostEnabled
                     ? (value) =>
@@ -932,7 +933,7 @@ class _EnhancePanel extends StatelessWidget {
             children: [
               const Text('环绕'),
               Expanded(
-                child: Slider(
+                child: DampedSlider(
                   value: player.surroundStrength,
                   onChanged: surroundEnabled
                       ? (value) =>
@@ -1051,7 +1052,7 @@ class _EnhanceSlider extends StatelessWidget {
           children: [
             Text(label),
             Expanded(
-              child: Slider(
+              child: DampedSlider(
                 value: value.clamp(min, max),
                 min: min,
                 max: max,
