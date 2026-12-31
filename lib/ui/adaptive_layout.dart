@@ -21,8 +21,32 @@ class AdaptiveLayout {
   /// 超宽屏内容区域的最大宽度（已取消限制，保留常量供网格计算参考）。
   static const double wideMaxWidth = 1200;
 
-  /// 横轨转网格的宽度起点（逻辑像素），与 widthClassFor 的 expanded 对齐。
-  static const double kGridStartWidth = 840;
+  /// 横轨转网格的宽度起点（逻辑像素）。
+  ///
+  /// 800 而非 840：iPad Pro 13 寸竖屏扣掉 208 侧栏后内容区约 823，
+  /// 840 门槛会让它停留在横轨；11 寸竖屏内容区约 625 保持横轨
+  /// （Apple Music 式横轨在大屏竖屏同样成立），横屏均转网格。
+  static const double kGridStartWidth = 800;
+
+  /// 阅读型内容（设置/音效/表单）大屏限宽居中，避免滑杆与列表行拉满。
+  static const double kReadableContentMaxWidth = 720;
+
+  /// 播放页竖屏内容限宽（封面/歌名/进度/控制成组居中）。
+  static const double kPlayerContentMaxWidth = 560;
+
+  /// 大屏 sheet 限宽居中（HIG sheets：iPad 上 sheet 不应拉满整宽）。
+  static const double kSheetMaxWidth = 640;
+
+  /// 大屏把 ListView 左右 padding 放大到内容限宽居中，小屏返回 [base]。
+  static double readableHorizontalPadding(
+    BuildContext context, {
+    double base = 18,
+    double maxWidth = kReadableContentMaxWidth,
+  }) {
+    final width = MediaQuery.sizeOf(context).width;
+    final extra = (width - maxWidth) / 2;
+    return extra > 0 ? base + extra : base;
+  }
 
   /// 桌面形态且宽度达到网格起点（横轨转网格的唯一门控入口）。
   static bool isDesktopGridWidth(double width) =>
@@ -125,7 +149,8 @@ class AdaptiveLayout {
 
 /// 自适应内容内边距。
 ///
-/// 已取消最大宽度限制，所有屏幕均铺满显示。
+/// 传 [maxWidth] 时大屏限宽居中（列表行/阅读内容不拉满整宽）；
+/// 不传则铺满（首页网格、shell 主内容区等需要吃满宽度的场景）。
 class AdaptiveContentPadding extends StatelessWidget {
   const AdaptiveContentPadding({
     super.key,
@@ -138,6 +163,15 @@ class AdaptiveContentPadding extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return child;
+    final limit = maxWidth;
+    if (limit == null) return child;
+    // SizedBox.expand 保证 Stack/ListView 等需要紧约束的子树仍吃满高度，
+    // 只收宽度；Center 单独包裹会把约束放宽导致子树收缩。
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: limit),
+        child: SizedBox.expand(child: child),
+      ),
+    );
   }
 }

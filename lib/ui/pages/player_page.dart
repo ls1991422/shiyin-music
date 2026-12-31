@@ -321,8 +321,16 @@ class _PlayerBodyState extends State<_PlayerBody>
     // PC 桌面端（宽屏）与开启车机模式的横屏场景，均采用大屏布局：
     // - PC：双拼分栏（左侧封面/操作，右侧全高度歌词面板）+ 底部常驻播放栏；
     // - 车机：按「播放页版式」设置走沉浸（默认，issue #42）或分栏。
+    // iPad 横屏（最短边 ≥600 且宽 ≥840，分屏窄宽不算）走与车机相同的
+    // 左右分栏：左封面、右歌词+进度+控制，避免竖屏海报版式在横屏拉伸。
+    final useTabletSplitLayout =
+        !isDesktopFormFactor &&
+        landscape &&
+        size.shortestSide >= 600 &&
+        size.width >= 840;
     final useSplitLayout =
         isDesktopFormFactor ||
+        useTabletSplitLayout ||
         (landscape && ThemeController.instance.carModeEnabled);
     final useImmersiveLayout = useImmersiveCarPlayerLayout(
       isDesktopFormFactor: isDesktopFormFactor,

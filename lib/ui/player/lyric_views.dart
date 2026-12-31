@@ -295,9 +295,14 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
       );
     }
 
-    return Column(
-      children: [
-        _buildHeader(context),
+    // 大屏歌词限宽居中（680），行宽不随 iPad 拉满；手机不变。
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    return Center(
+      child: SizedBox(
+        width: screenWidth >= 720 ? 680 : screenWidth,
+        child: Column(
+          children: [
+            _buildHeader(context),
         Expanded(
           child: ExcludeSemantics(
             excluding: isDesktopPlatform,
@@ -343,8 +348,10 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
           onToggleTranslation: _setShowTranslation,
           onToggleRomanization: _setShowRomanization,
           onLyricScaleChanged: _setLyricScale,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

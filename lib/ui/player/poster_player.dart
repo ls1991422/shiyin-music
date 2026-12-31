@@ -86,10 +86,11 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
           final tiny = constraints.maxHeight < 400;
           final horizontalPadding = compact ? 20.0 : 28.0;
 
+          // 大屏（iPad 竖屏）封面上限放宽到 460，手机保持 330。
           final maxArtworkHeight =
               (constraints.maxHeight * (compact ? 0.34 : 0.42)).clamp(
                 130.0,
-                330.0,
+                constraints.maxWidth >= 720 ? 460.0 : 330.0,
               );
           final artworkMaxWidth = math.min(
             constraints.maxWidth - horizontalPadding * 2,
@@ -114,14 +115,21 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
             ),
           );
 
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              compact ? 4 : 8,
-              horizontalPadding,
-              compact ? 10 : 16,
-            ),
-            child: Column(
+          // 大屏限宽居中：封面/歌名/进度/控制成组收在 560 内，
+          // 不随 iPad 834/1032 宽拉满（玻璃按键尺寸不变）。
+          return Center(
+            child: SizedBox(
+              width: constraints.maxWidth >= 720
+                  ? 560
+                  : constraints.maxWidth,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  compact ? 4 : 8,
+                  horizontalPadding,
+                  compact ? 10 : 16,
+                ),
+                child: Column(
               children: [
                 if (!short) const Spacer(),
                 if (short)
@@ -172,7 +180,9 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                   onQueue: widget.onQueue,
                   compactOverride: short,
                 ),
-              ],
+                ],
+                ),
+              ),
             ),
           );
         },
