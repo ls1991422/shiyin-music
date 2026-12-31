@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import 'player_comment_button.dart';
+import '../ios_motion.dart';
 
 /// QQ 音乐风格带 `on` / `off` 状态角标的药丸按键。
 class LyricTogglePill extends StatelessWidget {
@@ -283,6 +284,7 @@ class LyricBottomBar extends StatelessWidget {
   void _showFontSizeSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: IosMotion.sheetStyle,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => _LyricFontSizeSheet(
         initialScale: lyricScale,

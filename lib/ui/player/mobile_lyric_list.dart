@@ -10,6 +10,7 @@ import '../../models/music_models.dart';
 import 'lyric_line_motion.dart';
 import 'lyric_seek_pointer_button.dart';
 import 'lyric_views.dart';
+import '../ios_motion.dart';
 
 /// 移动端 QQ 音乐风格歌词列表组件：
 /// 1. 播放中当前句放大并逐字（KRC 卡拉OK）平滑高亮；
@@ -71,7 +72,7 @@ class _MobileLyricListState extends State<MobileLyricList>
 
   Curve get _scrollCurve => widget.motionStyle == LyricMotionStyle.depth
       ? const Cubic(0.16, 1.0, 0.3, 1.0)
-      : Curves.easeOutCubic;
+      : IosMotion.sheetCurve;
 
   late final ScrollController _scrollController;
   final _rowKeys = <int, GlobalKey>{};
