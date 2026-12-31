@@ -23,6 +23,7 @@ import '../desktop/desktop_shell.dart';
 import '../design_tokens.dart';
 import '../keyboard_focus_guard.dart';
 import '../keyboard_shortcuts.dart';
+import '../ios_motion.dart';
 import '../form_factor.dart';
 import '../player/player_route.dart';
 import 'home_page.dart';
@@ -454,7 +455,9 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       extendBody: true,
-      body: AdaptiveContentPadding(child: mainContent),
+      body: AdaptiveContentPadding(
+        child: FadeSlideIn(key: ValueKey(portraitIndex), child: mainContent),
+      ),
       bottomNavigationBar: useTouchSidebar
           ? null
           : _FloatingBottomBar(
