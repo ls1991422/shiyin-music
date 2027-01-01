@@ -1302,9 +1302,9 @@ abstract class _PlayerControllerBase extends ChangeNotifier {
 
   /// 是否在歌单/专辑歌曲列表中显示已下架/无版权（hash 为空）的歌曲。
   ///
-  /// 默认 false = 隐藏（当前行为，仅在列表上方提示数量）；
-  /// true = 按原始顺序置灰显示、不可播放，方便用户找其他版本。
-  bool showUnavailableSongs = false;
+  /// 默认 true = 按原始顺序置灰显示（与酷狗官方一致），点按自动搜索
+  /// 可播版本播放；用户可在设置里关掉改为隐藏（仅提示数量）。
+  bool showUnavailableSongs = true;
 
   /// 默认 320K（高品音质）：
   /// 128K 起播体验差，320K 在正常网络下起播速度差异可忽略。
