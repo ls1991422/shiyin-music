@@ -592,8 +592,9 @@ mixin _PlayerSettings on _PlayerControllerBase {
     // 语音点歌策略：非法值（历史脏数据/手改偏好文件）兜底 all。
     voiceSearchMode =
         prefs.getString(_voiceSearchModeSettingKey) == 'first' ? 'first' : 'all';
+    // 未设过的老用户也默认显示置灰曲目；设过的尊重存值。
     showUnavailableSongs =
-        prefs.getBool(_showUnavailableSongsSettingKey) ?? showUnavailableSongs;
+        prefs.getBool(_showUnavailableSongsSettingKey) ?? true;
     // 仅当用户明确保存过才覆盖默认值（未设置用户保留默认 320K；
     // fromApiValue(null) 会回退 standard，不能无条件调用）。
     final savedQuality = prefs.getString(_audioQualitySettingKey);

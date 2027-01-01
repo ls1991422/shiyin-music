@@ -314,14 +314,14 @@ class PlaybackSettingsSection extends StatelessWidget {
 
     // ---- 内容与数据 ----
     final dataTiles = <Widget>[
-      // 已下架/无版权歌曲：默认隐藏（保持现状，仅提示数量）；打开后
-      // 按原始顺序置灰显示、不可播放，方便用户按名单找替代版本。
+      // 已下架/无版权歌曲：默认置灰显示（与酷狗官方一致），点按在
+      // 本地音乐库匹配同名文件播放；关掉则隐藏、仅提示数量。
       SettingsSwitchTile(
         icon: Icons.visibility_off_rounded,
         iconColor: const Color(0xFF607D8B),
         title: '显示已下架/无版权歌曲',
         subtitle: player.showUnavailableSongs
-            ? '在歌单与专辑中置灰显示，点击不会播放'
+            ? '在歌单与专辑中置灰显示，点击播放本地同名文件'
             : '不显示这些歌曲，仅在列表上方提示数量',
         value: player.showUnavailableSongs,
         onChanged: player.setShowUnavailableSongs,
