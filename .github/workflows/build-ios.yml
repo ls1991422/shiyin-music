@@ -94,7 +94,6 @@ jobs:
           export CODE_SIGNING_ALLOWED=NO
           export CODE_SIGNING_REQUIRED=NO
           export CODE_SIGN_IDENTITY=""
-          export DEVELOPMENT_TEAM=""
           flutter build ios --release --no-codesign
 
       # 构建期守卫：静态库必须由 -force_load 全量载入、且 Release 关闭死代码
