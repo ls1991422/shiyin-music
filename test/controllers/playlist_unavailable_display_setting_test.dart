@@ -167,11 +167,11 @@ void main() {
       debugDesktopFormFactorOverride = null;
     });
 
-    test('默认关闭：无持久化值时隐藏已下架/无版权歌曲', () async {
+    test('默认开启：无持久化值时置灰显示已下架/无版权歌曲', () async {
       final controller = buildController();
       await settle();
 
-      expect(controller.showUnavailableSongs, isFalse);
+      expect(controller.showUnavailableSongs, isTrue);
     });
 
     test('启动恢复：prefs 为 true 时 restore 结束后开关为 true', () async {
@@ -191,19 +191,19 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      await controller.setShowUnavailableSongs(true);
+      await controller.setShowUnavailableSongs(false);
       final prefs = await SharedPreferences.getInstance();
-      expect(controller.showUnavailableSongs, isTrue);
-      expect(prefs.getBool(_showUnavailableSongsPrefsKey), isTrue);
+      expect(controller.showUnavailableSongs, isFalse);
+      expect(prefs.getBool(_showUnavailableSongsPrefsKey), isFalse);
       expect(notifications, 1);
 
       // 重复设置同值：不重复落盘也不重复通知。
-      await controller.setShowUnavailableSongs(true);
+      await controller.setShowUnavailableSongs(false);
       expect(notifications, 1);
 
-      await controller.setShowUnavailableSongs(false);
-      expect(controller.showUnavailableSongs, isFalse);
-      expect(prefs.getBool(_showUnavailableSongsPrefsKey), isFalse);
+      await controller.setShowUnavailableSongs(true);
+      expect(controller.showUnavailableSongs, isTrue);
+      expect(prefs.getBool(_showUnavailableSongsPrefsKey), isTrue);
       expect(notifications, 2);
     });
   });
