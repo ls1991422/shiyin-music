@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
+import '../../services/playlist_local_overlay.dart';
 import '../../controllers/local_music_controller.dart';
 import '../../models/music_models.dart';
 import '../form_factor.dart';
@@ -766,9 +767,9 @@ class LocalSongRow extends StatelessWidget {
 
   /// 本地歌曲的操作菜单。
   ///
-  /// 本地文件不是在线曲库条目（hash 即文件路径）：加不进云端歌单，也没有
-  /// 可跳转的歌手页；有意义的只有排进播放队列——issue #34「长按本地文件
-  /// 可以添加进播放列表」。文案沿用全应用统一的「下一首播放」。
+  /// 本地文件不是在线曲库条目（hash 即文件路径）：加不进云端歌单，
+  /// 「添加到歌单」走本地叠加层（PlaylistLocalOverlay），歌单详情页
+  /// 合并显示；也没有可跳转的歌手页。
   void _showActions(BuildContext context, {Offset? anchor}) {
     showSongActionSheet(
       context: context,
@@ -782,6 +783,17 @@ class LocalSongRow extends StatelessWidget {
             context: context,
             player: player,
             song: song,
+          ),
+        ),
+        SongSheetAction(
+          icon: Icons.playlist_add_rounded,
+          title: '添加到歌单',
+          onTap: () => showAddSongsToPlaylistSheet(
+            context: context,
+            auth: auth,
+            songs: [song],
+            onPlaylistPickedLocal: (playlist) =>
+                PlaylistLocalOverlay.add(playlist, song),
           ),
         ),
         if (onDelete != null)
