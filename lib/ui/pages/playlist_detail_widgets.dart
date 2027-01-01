@@ -197,7 +197,7 @@ extension _PlaylistDetailPageBuild on _PlaylistDetailPageState {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     SizedBox(
-                                      height: _stickyHeaderHeight,
+                                      height: _PlaylistDetailPageState._stickyHeaderHeight,
                                       child: ListStickyBar(
                                         flatTop: true,
                                         topRadiusOverride: 0.0,
@@ -543,7 +543,7 @@ extension _PlaylistDetailPageBuild on _PlaylistDetailPageState {
                   right: isDesktopFormFactor ? 24.0 : 16.0,
                   bottom: isDesktopFormFactor
                       ? bottomInset + 16
-                      : bottomInset + _miniPlayerExtent + 10 + 8,
+                      : bottomInset + _PlaylistDetailPageState._miniPlayerExtent + 10 + 8,
                   child: AnimatedBuilder(
                     animation: widget.player,
                     builder: (context, _) {
