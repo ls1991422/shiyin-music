@@ -14,6 +14,7 @@ import '../widgets/app_song_row.dart';
 import '../widgets/artwork.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/song_action_sheets.dart';
+import '../widgets/toast.dart';
 
 /// 专辑详情页：展示完整专辑信息（封面 / 歌手 / 发行时间 / 语言 / 公司 /
 /// 简介 / 歌曲列表），支持收藏/取消收藏专辑，歌曲可点播。
@@ -60,6 +61,8 @@ class _AlbumDetailPageState extends State<AlbumDetailPage> {
   String? _songsError;
   var _unavailableCount = 0;
   var _showUnavailableSongs = false;
+  // 置灰曲目本地匹配进行中，防重复点。
+  var _resolvingUnavailable = false;
   var _isMutating = false;
   var _generation = 0;
 
@@ -326,6 +329,41 @@ class _AlbumDetailPageState extends State<AlbumDetailPage> {
       return;
     }
     widget.player.playSong(song, queue: List.of(_playableSongs));
+  }
+
+  /// 点按置灰曲目：在本地音乐库匹配同名文件直接播放，找不到才弹提示。
+  /// 队列用专辑可播列表，可播版本插入置灰曲目原位置附近。
+  Future<void> _playUnavailableVersion(Song song) async {
+    if (_resolvingUnavailable) return;
+    _resolvingUnavailable = true;
+    Toast.info('正在本地音乐库中查找…', duration: const Duration(seconds: 3));
+    try {
+      final match = await findLocalVersion(widget.player.localMusic, song);
+      if (!mounted) return;
+      if (match == null) {
+        _showMessage('该歌曲已下架或暂无版权，本地音乐库中未找到，可导入本地文件后播放');
+        return;
+      }
+      if (openPlayerIfSameSong(
+        context,
+        player: widget.player,
+        auth: widget.auth,
+        song: match,
+      )) {
+        return;
+      }
+      final queue = _playableSongs
+        ..removeWhere((s) => s.hash == match.hash);
+      var insertAt = 0;
+      for (final ordered in _orderedSongs) {
+        if (identical(ordered, song)) break;
+        if (ordered.hash.isNotEmpty) insertAt++;
+      }
+      queue.insert(insertAt.clamp(0, queue.length), match);
+      widget.player.playSong(match, queue: queue);
+    } finally {
+      _resolvingUnavailable = false;
+    }
   }
 
   void _playAll() {
@@ -762,7 +800,7 @@ class _AlbumDetailPageState extends State<AlbumDetailPage> {
               excludeSemantics: isDesktopFormFactor,
               unavailable: unavailable,
               onTap: unavailable
-                  ? () => _showMessage('该歌曲已下架或暂无版权，可在搜索中寻找其他版本')
+                  ? () => _playUnavailableVersion(song)
                   : () => _playSong(song),
               onLongPress: unavailable ? null : () => _showSongMenu(song),
               onSecondaryTapDown: unavailable
