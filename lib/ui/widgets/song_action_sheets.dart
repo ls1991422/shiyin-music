@@ -401,6 +401,10 @@ Future<bool> showAddSongsToPlaylistSheet({
   required BuildContext context,
   required AuthController auth,
   required List<Song> songs,
+
+  /// 本地歌曲专用：选中歌单后走本地叠加层记录，不调云端加歌接口。
+  /// 返回 true 表示已添加（同路径重复添加返回 false 提示已在歌单中）。
+  Future<bool> Function(PlaylistSummary playlist)? onPlaylistPickedLocal,
 }) async {
   if (songs.isEmpty) return false;
   final playlists = auth.createdPlaylists
@@ -492,6 +496,12 @@ Future<bool> showAddSongsToPlaylistSheet({
   if (picked == null || !context.mounted) return false;
 
   try {
+    if (onPlaylistPickedLocal != null) {
+      final added = await onPlaylistPickedLocal(picked);
+      if (!context.mounted) return added;
+      Toast.success(added ? '已添加到 ${picked.title}（本地）' : '已在 ${picked.title} 中');
+      return added;
+    }
     await auth.addSongsToPlaylist(picked, songs);
     if (auth.errorMessage != null) {
       throw Exception(auth.errorMessage);
