@@ -93,5 +93,11 @@
 			</dict>
 		</dict>
 	</dict>
+	<!-- 文件共享：用户可经「文件」App/访达往时音 Documents 放歌，
+	     本地音乐页扫描 Documents（含 LocalMusic 导入目录）。 -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>

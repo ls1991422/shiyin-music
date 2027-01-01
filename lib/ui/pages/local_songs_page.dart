@@ -66,6 +66,39 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
 
   bool get _isDesktop => LocalMusicController.isDesktopScanSupported;
 
+  bool get _isIOS => LocalMusicController.isIOSImportSupported;
+
+  /// iOS 导入：系统文档选择器，天然包含「文件」App、iCloud 云盘与
+  /// 支持文件提供者的第三方云盘。选中后复制进 App 的 LocalMusic 目录。
+  Future<void> _pickAndImportIOS() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      // iOS AVPlayer 可解码格式（与 local_audio_formats 的
+      // avFoundation 白名单一致；ape/ogg 等选进来也放不了，不给选）。
+      allowedExtensions: const [
+        'mp3', 'm4a', 'm4b', 'aac', 'flac', 'wav',
+        'aiff', 'aif', 'aifc', 'caf',
+      ],
+      allowMultiple: true,
+    );
+    final paths = result?.files
+        .map((f) => f.path)
+        .whereType<String>()
+        .toList();
+    if (paths == null || paths.isEmpty) return;
+    Toast.info('正在导入 ${paths.length} 首歌曲...');
+    final outcome = await widget.localMusic.importIOSFiles(paths);
+    if (outcome.added > 0) {
+      Toast.success(
+        outcome.skipped > 0
+            ? '已导入 ${outcome.added} 首，跳过 ${outcome.skipped} 首（已存在或无法读取）'
+            : '已导入 ${outcome.added} 首歌曲',
+      );
+    } else {
+      Toast.error('没有导入成功，文件可能已存在或无法读取');
+    }
+  }
+
   /// file_picker 选择目录加入扫描根（选择器打开较慢，先给 loading 提示）。
   Future<void> _pickAndAddDesktopRoot() async {
     Toast.info('请选择音乐文件夹...');
@@ -310,6 +343,34 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
     );
   }
 
+  /// iOS 删除导入歌曲：确认后删文件并移出列表。
+  Future<void> _confirmDeleteIOS(Song song) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除本地歌曲'),
+        content: Text('确定删除「${song.title}」吗？文件会从时音中移除。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final deleted = await widget.localMusic.deleteIOSLocalSong(song);
+    if (deleted) {
+      Toast.success('已删除');
+    } else {
+      Toast.error('删除失败，文件可能不在时音目录内');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -367,6 +428,25 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                   ],
                 );
               }
+              if (_isIOS) {
+                return Row(
+                  children: [
+                    IconButton(
+                      tooltip: '从文件 / iCloud 云盘添加',
+                      onPressed: _pickAndImportIOS,
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                    IconButton(
+                      tooltip: '重新扫描',
+                      onPressed: () async {
+                        await widget.localMusic.scanLocalMusic();
+                        Toast.success('扫描完成');
+                      },
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
+                  ],
+                );
+              }
               if (defaultTargetPlatform != TargetPlatform.android ||
                   !widget.localMusic.hasPermission) {
                 return const SizedBox.shrink();
@@ -416,14 +496,15 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                   ),
                 );
               }
-            } else if (defaultTargetPlatform != TargetPlatform.android) {
+            } else if (!_isIOS &&
+                defaultTargetPlatform != TargetPlatform.android) {
               // macOS：Rust 引擎未接入（见 form_factor.dart 的 macOS 适配清单）。
               return _buildEmptyState(
                 context,
                 colorScheme,
                 icon: Icons.phone_android_rounded,
                 title: '暂不支持当前平台',
-                subtitle: '本地音乐功能支持 Android / Windows / Linux',
+                subtitle: '本地音乐功能支持 Android / iOS / Windows / Linux',
               );
             }
 
@@ -527,7 +608,12 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                           icon: Icons.library_music_rounded,
                           title: allSongs.isEmpty ? '未找到本地音乐' : '没有检索到匹配的歌曲',
                           subtitle: allSongs.isEmpty
-                              ? (_isDesktop ? '所选目录中没有音频文件，可添加或更换目录' : '设备上没有可播放的音频文件')
+                              ? (_isDesktop
+                                  ? '所选目录中没有音频文件，可添加或更换目录'
+                                  : _isIOS
+                                  ? '从「文件」或 iCloud 云盘选择歌曲导入，'
+                                        '也可以在「文件」App 里把歌曲放进时音文件夹后下拉刷新'
+                                  : '设备上没有可播放的音频文件')
                               : '尝试其他关键词搜索',
                           action: allSongs.isEmpty && _isDesktop
                               ? TextButton.icon(
@@ -535,18 +621,33 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                                   icon: const Icon(Icons.folder_open_rounded),
                                   label: const Text('管理音乐目录'),
                                 )
+                              : allSongs.isEmpty && _isIOS
+                              ? FilledButton.icon(
+                                  onPressed: _pickAndImportIOS,
+                                  icon: const Icon(Icons.cloud_download_rounded),
+                                  label: const Text('从文件 / iCloud 云盘添加'),
+                                )
                               : null,
                         )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
-                          itemCount: filteredSongs.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 2),
-                          itemBuilder: (context, index) => LocalSongRow(
-                            song: filteredSongs[index],
-                            queue: filteredSongs,
-                            player: widget.player,
-                            auth: widget.auth,
+                      : RefreshIndicator(
+                          onRefresh: widget.localMusic.scanLocalMusic,
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
+                            itemCount: filteredSongs.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 2),
+                            itemBuilder: (context, index) => LocalSongRow(
+                              song: filteredSongs[index],
+                              queue: filteredSongs,
+                              player: widget.player,
+                              auth: widget.auth,
+                              onDelete: _isIOS
+                                  ? () => _confirmDeleteIOS(
+                                      filteredSongs[index],
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
                 ),
@@ -623,6 +724,7 @@ class LocalSongRow extends StatelessWidget {
     required this.queue,
     required this.player,
     required this.auth,
+    this.onDelete,
   });
 
   final Song song;
@@ -631,6 +733,9 @@ class LocalSongRow extends StatelessWidget {
   final List<Song> queue;
   final PlayerController player;
   final AuthController auth;
+
+  /// 删除回调（iOS 导入歌曲）：非空时长按菜单多一项「删除」。
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -679,6 +784,12 @@ class LocalSongRow extends StatelessWidget {
             song: song,
           ),
         ),
+        if (onDelete != null)
+          SongSheetAction(
+            icon: Icons.delete_outline_rounded,
+            title: '删除本地歌曲',
+            onTap: onDelete!,
+          ),
       ],
     );
   }

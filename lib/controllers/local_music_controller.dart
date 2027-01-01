@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/folder_filter.dart';
 import '../models/music_models.dart';
@@ -49,6 +50,14 @@ class LocalMusicController extends ChangeNotifier {
   /// 桌面是否支持本地音乐扫描（Rust 引擎仅接入 Windows/Linux 构建）。
   static bool get isDesktopScanSupported =>
       !kIsWeb && (Platform.isWindows || Platform.isLinux);
+
+  /// iOS 本地音乐：系统沙盒没有全盘媒体库，走「文件/iCloud 云盘导入」
+  /// 复制进 Documents/LocalMusic，再用 Rust 引擎扫描 Documents
+  /// （含用户经「文件」App/访达直接放入的音频，排除下载目录）。
+  static bool get isIOSImportSupported => !kIsWeb && Platform.isIOS;
+
+  /// iOS 导入目录名（Documents 下）。
+  static const iosImportDirName = 'LocalMusic';
 
   List<String> _desktopRoots = [];
   StreamSubscription<rust.ScanEvent>? _scanSubscription;
@@ -120,6 +129,12 @@ class LocalMusicController extends ChangeNotifier {
       if (_desktopRoots.isNotEmpty) {
         unawaited(scanLocalMusic());
       }
+      return;
+    }
+    if (isIOSImportSupported) {
+      // iOS 无需媒体库权限：导入/文件共享即授权。
+      _hasPermission = true;
+      unawaited(scanLocalMusic());
       return;
     }
     await _checkPermission();
@@ -212,6 +227,10 @@ class LocalMusicController extends ChangeNotifier {
   Future<void> scanLocalMusic() async {
     if (isDesktopScanSupported) {
       await _scanDesktopMusic();
+      return;
+    }
+    if (isIOSImportSupported) {
+      await _scanIOSMusic();
       return;
     }
     if (!Platform.isAndroid) return;
@@ -384,6 +403,93 @@ class LocalMusicController extends ChangeNotifier {
   Future<void> _scanDesktopMusic() async {
     if (!isDesktopScanSupported) return;
     if (_desktopRoots.isEmpty) return;
+    await _runRustScan(_desktopRoots.toList());
+  }
+
+  /// iOS 扫描：Rust 引擎递归扫 Documents（含 LocalMusic 导入目录与
+  /// 用户经文件共享放入根目录的音频），排除应用下载目录避免与
+  /// 「已下载」重复。标签/时长/封面与桌面同源。
+  Future<void> _scanIOSMusic() async {
+    if (!isIOSImportSupported) return;
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      await Directory('${docs.path}/$iosImportDirName')
+          .create(recursive: true);
+      await _runRustScan([docs.path], excludeDownloadDir: true);
+    } catch (e) {
+      debugPrint('Error scanning iOS local music: $e');
+    }
+  }
+
+  /// 把文件选择器选中的文件复制进 Documents/LocalMusic 并重新扫描。
+  /// 同名同大小视为已导入跳过；同名不同大小自动改名（加序号）。
+  /// 返回 (新增数, 跳过数)。
+  Future<({int added, int skipped})> importIOSFiles(
+    List<String> sourcePaths,
+  ) async {
+    var added = 0;
+    var skipped = 0;
+    if (!isIOSImportSupported) return (added: 0, skipped: sourcePaths.length);
+    final docs = await getApplicationDocumentsDirectory();
+    final dir = Directory('${docs.path}/$iosImportDirName');
+    await dir.create(recursive: true);
+    for (final sourcePath in sourcePaths) {
+      try {
+        final source = File(sourcePath);
+        if (!await source.exists()) {
+          skipped++;
+          continue;
+        }
+        final name = sourcePath.replaceAll('\\', '/').split('/').last;
+        var target = File('${dir.path}/$name');
+        if (await target.exists()) {
+          if (await target.length() == await source.length()) {
+            skipped++;
+            continue;
+          }
+          final dot = name.lastIndexOf('.');
+          final stem = dot > 0 ? name.substring(0, dot) : name;
+          final ext = dot > 0 ? name.substring(dot) : '';
+          var index = 1;
+          while (await target.exists()) {
+            target = File('${dir.path}/$stem ($index)$ext');
+            index++;
+          }
+        }
+        await source.copy(target.path);
+        added++;
+      } catch (e) {
+        debugPrint('导入本地歌曲失败: $sourcePath ($e)');
+        skipped++;
+      }
+    }
+    if (added > 0) await scanLocalMusic();
+    return (added: added, skipped: skipped);
+  }
+
+  /// 删除一首 iOS 导入的本地歌曲（删文件 + 移出列表）。
+  /// 仅允许删 Documents 内的文件，防止误删外部路径。
+  Future<bool> deleteIOSLocalSong(Song song) async {
+    if (!isIOSImportSupported) return false;
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      if (!song.id.startsWith('${docs.path}/')) return false;
+      final file = File(song.id);
+      if (await file.exists()) await file.delete();
+      _rawSongs = _rawSongs.where((s) => s.id != song.id).toList();
+      _applyFolderFilter();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('删除本地歌曲失败: ${song.id} ($e)');
+      return false;
+    }
+  }
+
+  Future<void> _runRustScan(
+    List<String> roots, {
+    bool excludeDownloadDir = false,
+  }) async {
     if (_isScanning) return;
     if (_disposed) return;
 
@@ -393,7 +499,7 @@ class LocalMusicController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final stream = rust.scanLocalMedia(roots: _desktopRoots.toList());
+      final stream = rust.scanLocalMedia(roots: roots);
       _scanSubscription?.cancel();
       final completer = Completer<void>();
       _scanSubscription = stream.listen(
@@ -407,7 +513,10 @@ class LocalMusicController extends ChangeNotifier {
           final entries = event.entries;
           if (entries != null) {
             _rawSongs = [
-              for (final entry in entries) _songFromDesktopEntry(entry),
+              for (final entry in entries)
+                if (!excludeDownloadDir ||
+                    !entry.path.contains('/shiyin_downloads/'))
+                  _songFromDesktopEntry(entry),
             ];
             for (final song in _rawSongs) {
               _recordFolderDisplayName(song.id);
