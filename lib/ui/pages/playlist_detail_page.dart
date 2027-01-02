@@ -1639,6 +1639,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         setState(() {
           _songs.removeWhere((item) => item.id == song.id);
           _orderedSongs.removeWhere((item) => item.id == song.id);
+          if (song.hash.isEmpty && _unavailableSongCount > 0) {
+            _unavailableSongCount--;
+          }
         });
       }
     });
