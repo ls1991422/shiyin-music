@@ -359,7 +359,6 @@ extension _PlaylistDetailPageBuild on _PlaylistDetailPageState {
                                     auth: widget.auth,
                                     unavailable: unavailable,
                                     canDelete: _canEdit &&
-                                        !unavailable &&
                                         !_localOverlayPaths.contains(song.id),
                                     selecting: _isSelecting,
                                     selected:
@@ -441,7 +440,6 @@ extension _PlaylistDetailPageBuild on _PlaylistDetailPageState {
                                   unavailable: unavailable,
                                   player: widget.player,
                                   canDelete: _canEdit &&
-                                      !unavailable &&
                                       !_localOverlayPaths.contains(song.id),
                                   selecting: _isSelecting,
                                   selected:
@@ -1882,7 +1880,7 @@ class _SongRow extends StatelessWidget {
               onChanged: unavailable ? null : (_) => onTap(),
             )
           : null,
-      trailing: selecting || unavailable
+      trailing: selecting || (unavailable && !canDelete)
           ? const []
           : [AppSongRowMenuButton(onPressed: () => _showMenu(context))],
     );
@@ -1893,25 +1891,28 @@ class _SongRow extends StatelessWidget {
       context: context,
       song: song,
       actions: [
-        SongSheetAction(
-          icon: Icons.queue_music_rounded,
-          title: '下一首播放',
+        if (!unavailable)
+          SongSheetAction(
+            icon: Icons.queue_music_rounded,
+            title: '下一首播放',
           onTap: () => addSongToQueueWithFeedback(
             context: context,
             player: player,
             song: song,
           ),
         ),
-        SongSheetAction(
-          icon: Icons.playlist_add_rounded,
-          title: '添加到歌单',
-          onTap: onAddToPlaylist,
-        ),
-        SongSheetAction(
-          icon: Icons.person_rounded,
-          title: '查看歌手',
-          onTap: onViewArtist,
-        ),
+        if (!unavailable)
+          SongSheetAction(
+            icon: Icons.playlist_add_rounded,
+            title: '添加到歌单',
+            onTap: onAddToPlaylist,
+          ),
+        if (!unavailable)
+          SongSheetAction(
+            icon: Icons.person_rounded,
+            title: '查看歌手',
+            onTap: onViewArtist,
+          ),
         if (canDelete)
           SongSheetAction(
             icon: Icons.delete_outline_rounded,
@@ -1919,7 +1920,7 @@ class _SongRow extends StatelessWidget {
             danger: true,
             onTap: onDelete,
           ),
-        if (player.downloadController != null)
+        if (!unavailable && player.downloadController != null)
           SongSheetAction(
             icon: player.downloadController!.isDownloaded(song)
                 ? Icons.download_done_rounded
